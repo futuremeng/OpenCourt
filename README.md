@@ -1,4 +1,8 @@
 # OpenCourt
+<!-- repo-class:start -->
+> Repo class: A (public main / dev happens here). Gap vs public face: 0 as of 2026-11-29.
+> Policy: jiulu-knowledge / Strategy / repo-split-convention.md | Public: https://github.com/futuremeng/OpenCourt
+<!-- repo-class:end -->
 
 面向法律场景的开源智能体框架（桌面端）。为法院、原告、被告及其代理人提供**中立、严谨**的信息整理与逻辑推演辅助：梳理案件事实、识别证据盲区、进行基本逻辑推演，避免在诉讼或审判过程中遗漏关键信息。
 
