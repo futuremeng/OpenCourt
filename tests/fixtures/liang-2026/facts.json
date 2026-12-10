@@ -1,0 +1,214 @@
+{
+  "_说明": [
+    "梁杰财案（纽约布鲁克林地铁围殴致死案）推演事实台账。",
+    "事实档案来源：/Users/futuremeng/.orca/bots/bot-3/memory/liang-jiecai-facts.md（2026-12-10 多源核对）。",
+    "documents 为 7 个媒体来源接入本案后的卷宗文本（正文摘录，来源 URL 见 sources 与各来源 notes），",
+    "引用 snippet 必须能在对应文档对应页原文定位（verify.Locate 同一判定）。",
+    "facts[].state 是推演完成后的目标五态标注（门禁/状态机应达成的结果），",
+    "推演入口：go test -run TestLiangJiecaiCase ./... （见 liang_jiecai_test.go）。",
+    "数据仓档案（事实台账 JSONL + 来源留档 + 推演记录）见 gitea 远端 OpenCourtData 仓。"
+  ],
+  "case": {
+    "title": "梁杰财纽约布鲁克林地铁围殴致死案",
+    "case_type": "境外刑案（纽约州法）",
+    "stage": "FIRST_TRIAL",
+    "_案号": "本案无卷宗案号（境外案件、起诉阶段），案件模型当前亦无案号字段——缺口见 docs/liang-2026-gaps.md"
+  },
+  "sources": [
+    {"key": "ifeng-kaoting", "title": "凤凰网：开庭报道", "url": "https://news.ifeng.com/c/8yiGbtDGzni", "file": "media/ifeng-kaoting.txt"},
+    {"key": "ifeng-yuanchuang", "title": "凤凰原创：返乡前9天倒在站台", "url": "https://original.ifeng.com/c/8yisWN02Ruk", "file": "media/ifeng-yuanchuang.txt"},
+    {"key": "sina-chuting", "title": "新浪财经：出庭细节", "url": "https://finance.sina.com.cn/wm/2026-12-09/doc-inkcnwnu5651575.shtml", "file": "media/sina-chuting.txt"},
+    {"key": "tencent-shenwang", "title": "红星新闻/腾讯新闻：身亡与起诉书", "url": "https://news.qq.com/rain/a/20261205A05BWC00", "file": "media/tencent-shenwang.txt"},
+    {"key": "jiemian-shiren", "title": "界面新闻：嫌疑人身份梳理", "url": "https://www.jiemian.com/article/15418918.html", "file": "media/jiemian-shiren.txt"},
+    {"key": "163-faguan", "title": "网易新闻：法官争议与家属声明", "url": "https://www.163.com/news/article/LDMV3LE40001899O.html", "file": "media/163-faguan.txt"},
+    {"key": "baike", "title": "百度百科「梁杰财」「梁杰财被殴杀案」词条（2026-12 建）", "url": "https://baike.baidu.com/", "file": ""}
+  ],
+  "documents": {
+    "media/ifeng-kaoting.txt": {
+      "pages": {
+        "1": "2026年12月7日，两名未成年嫌疑人（13岁男嫌疑人与15岁女嫌疑人）的指控由攻击类罪名升级为谋杀罪。当晚布鲁克林国王县家庭法院听证，旁听席满员；15岁女嫌疑人微笑挥手，13岁男嫌疑人家属未到场，其兄电话连线。"
+      }
+    },
+    "media/ifeng-yuanchuang.txt": {
+      "pages": {
+        "1": "2026年11月25日约21时30分，42岁的中国籍厨师梁杰财在前往表亲住处的途中被少年们挑衅并打掉帽子，他简单抵挡、试图脱身，随后被尾随进入地铁站，在D线Fort Hamilton Parkway站站台遭拳打脚踢、被按倒在地的水泥地面并重击头部，失去意识后施暴未停。"
+      }
+    },
+    "media/sina-chuting.txt": {
+      "pages": {
+        "1": "梁杰财被送往Maimonides Medical Center抢救：颅骨骨折、颅内出血、全身瘫痪，靠呼吸机维持，9天未恢复意识，并于2026年12月4日12时29分宣告不治。家属称妻子患慢性病需长期照护，家有年迈母亲与一名11至12岁的儿子。"
+      }
+    },
+    "media/tencent-shenwang.txt": {
+      "pages": {
+        "1": "梁杰财经9天抢救无效，于2026年12月4日12时29分宣告不治，法医办公室裁定死于头部钝力伤并发症，性质为他杀。12岁的Christopher Rodriguez被指踩头与气管，属致命一击；17岁的Naizaya Gaddist为主嫌，被正式起诉谋杀未遂、持械意图致重伤攻击等重罪。"
+      }
+    },
+    "media/jiemian-shiren.txt": {
+      "pages": {
+        "1": "本案涉案共4名嫌疑人，年龄12至17岁。17岁的Naizaya Gaddist为主嫌，12月2日首次出庭拒不认罪，还押少年拘留设施。12岁的Christopher Rodriguez今年已因重罪级攻击被捕约6次。13岁嫌疑人被指踩踏面部与头部，造成致命伤。15岁女嫌疑人系Gaddist女友，归家庭法院与法律局处理。代理律师吴女士称，13岁男孩或仅判18个月监期，骇人听闻，呼吁修法。"
+      }
+    },
+    "media/163-faguan.txt": {
+      "pages": {
+        "1": "非裔法官Craig S. Walker在庭上宽慰17岁嫌犯并称「这些只是指控」，引发华社请愿要求调查该法官。梁杰财家属发表声明，感谢市长马姆达尼与总统特朗普促成签证安排使家人赴美团聚，并宣布器官捐献；网络筹款已超过500万美元。"
+      }
+    }
+  },
+  "facts": [
+    {
+      "id": "FACT-LC-01",
+      "description": "2026-11-25 约21:30，梁杰财在 D 线 Fort Hamilton Parkway 站站台遭拳打脚踢、按倒重击头部，失去意识后施暴未停（案发经过）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "案发经过",
+      "source_file": "media/ifeng-yuanchuang.txt",
+      "page": 1,
+      "snippet": "在D线Fort Hamilton Parkway站站台遭拳打脚踢、被按倒在地的水泥地面并重击头部，失去意识后施暴未停",
+      "from_opponent": false,
+      "note": "凤凰原创首发，凤凰网开庭报道交叉印证围殴地点与经过。"
+    },
+    {
+      "id": "FACT-LC-02",
+      "description": "2026-12-04 12:29 宣告不治；法医办公室裁定死于头部钝力伤并发症，性质为他杀（死亡认定）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "死亡认定",
+      "source_file": "media/tencent-shenwang.txt",
+      "page": 1,
+      "snippet": "梁杰财经9天抢救无效，于2026年12月4日12时29分宣告不治，法医办公室裁定死于头部钝力伤并发症，性质为他杀",
+      "from_opponent": false,
+      "note": "红星/腾讯与新浪、凤凰网多源一致。"
+    },
+    {
+      "id": "FACT-LC-03",
+      "description": "涉案共 4 名嫌疑人，年龄 12 至 17 岁（嫌疑人构成）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "嫌疑人构成",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "本案涉案共4名嫌疑人，年龄12至17岁",
+      "from_opponent": false,
+      "note": "红星/腾讯早期报道以「两黑人少年」为主嫌叙事，与界面梳理的 4 人构成存在表述差异，已按界面梳理归并为 4 人（差异留档，不另立冲突）。"
+    },
+    {
+      "id": "FACT-LC-04",
+      "description": "2026-12-07，13 岁男嫌疑人与 15 岁女嫌疑人指控由攻击类罪名升级为谋杀罪（指控升级）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "指控升级",
+      "source_file": "media/ifeng-kaoting.txt",
+      "page": 1,
+      "snippet": "两名未成年嫌疑人（13岁男嫌疑人与15岁女嫌疑人）的指控由攻击类罪名升级为谋杀罪",
+      "from_opponent": false,
+      "note": "凤凰网开庭报道与网易报道交叉印证。"
+    },
+    {
+      "id": "FACT-LC-05",
+      "description": "送医 Maimonides Medical Center：颅骨骨折、颅内出血、全身瘫痪，呼吸机维持，9 天未恢复意识（治疗经过）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "治疗经过",
+      "source_file": "media/sina-chuting.txt",
+      "page": 1,
+      "snippet": "颅骨骨折、颅内出血、全身瘫痪，靠呼吸机维持，9天未恢复意识",
+      "from_opponent": false,
+      "note": "新浪与红星/腾讯交叉印证。"
+    },
+    {
+      "id": "FACT-LC-06",
+      "description": "案发前梁杰财在前往表亲住处途中被少年们挑衅并打掉帽子，他简单抵挡、试图脱身。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/ifeng-yuanchuang.txt",
+      "page": 1,
+      "snippet": "在前往表亲住处的途中被少年们挑衅并打掉帽子",
+      "from_opponent": false,
+      "note": "仅凤凰原创一源，未补强。"
+    },
+    {
+      "id": "FACT-LC-07",
+      "description": "17 岁 Naizaya Gaddist 为主嫌，被正式起诉谋杀未遂、持械意图致重伤攻击等重罪；12-02 首次出庭拒不认罪，还押少年拘留设施。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "17岁的Naizaya Gaddist为主嫌，12月2日首次出庭拒不认罪，还押少年拘留设施",
+      "from_opponent": false,
+      "note": "起诉书细节仅界面一源梳理。"
+    },
+    {
+      "id": "FACT-LC-08",
+      "description": "12 岁 Christopher Rodriguez 今年已因重罪级攻击被捕约 6 次。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "12岁的Christopher Rodriguez今年已因重罪级攻击被捕约6次",
+      "from_opponent": false,
+      "note": "仅界面一源。"
+    },
+    {
+      "id": "FACT-LC-09",
+      "description": "15 岁女嫌疑人系 Gaddist 女友，归家庭法院与法律局处理。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "15岁女嫌疑人系Gaddist女友，归家庭法院与法律局处理",
+      "from_opponent": false,
+      "note": "仅界面一源。"
+    },
+    {
+      "id": "FACT-LC-10",
+      "description": "12 岁 Christopher Rodriguez 被指踩头与气管，属致命一击（来源：红星新闻/腾讯，引纽约邮报）。",
+      "state": "CONFLICTED",
+      "element": "致命一击来源",
+      "source_file": "media/tencent-shenwang.txt",
+      "page": 1,
+      "snippet": "12岁的Christopher Rodriguez被指踩头与气管，属致命一击",
+      "from_opponent": false,
+      "note": "与 FACT-LC-11 两说并存，未消解——「存在冲突」不是「取其一」。"
+    },
+    {
+      "id": "FACT-LC-11",
+      "description": "13 岁嫌疑人被指踩踏面部与头部，造成致命伤（来源：界面新闻）。",
+      "state": "CONFLICTED",
+      "element": "致命一击来源",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "13岁嫌疑人被指踩踏面部与头部，造成致命伤",
+      "from_opponent": false,
+      "note": "与 FACT-LC-10 两说并存，未消解。"
+    },
+    {
+      "id": "FACT-LC-12",
+      "description": "仇恨犯罪控罪的事实基础（是否存在反华/种族动机言语）：检方称案发录音未见反华或种族侮辱言语，首次起诉未提仇恨犯罪控罪，但搜证仍在进行——标注「无依据」而非「不存在」。",
+      "state": "UNSUPPORTED",
+      "element": "仇恨犯罪证据",
+      "source_file": "",
+      "page": 0,
+      "snippet": "",
+      "from_opponent": false,
+      "note": "检方表态系红星/腾讯报道中的转述、未入卷宗；仇恨犯罪本身无卷宗依据。搜证未结，不能标成「不存在」。"
+    },
+    {
+      "id": "FACT-LC-13",
+      "description": "辩方代理律师吴女士主张：13 岁男孩或仅判 18 个月监期，骇人听闻，呼吁修法。",
+      "state": "OPPONENT_CLAIM",
+      "element": "",
+      "source_file": "media/jiemian-shiren.txt",
+      "page": 1,
+      "snippet": "代理律师吴女士称，13岁男孩或仅判18个月监期，骇人听闻，呼吁修法",
+      "from_opponent": true,
+      "note": "对方（辩方）文书/陈述：禁止出现在「事实」段落，必须显式标注「对方主张」。"
+    },
+    {
+      "id": "FACT-LC-14",
+      "description": "非裔法官 Craig S. Walker 在庭上宽慰 17 岁嫌犯并称「这些只是指控」，引发华社请愿要求调查该法官。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/163-faguan.txt",
+      "page": 1,
+      "snippet": "非裔法官Craig S. Walker在庭上宽慰17岁嫌犯并称「这些只是指控」，引发华社请愿要求调查该法官",
+      "from_opponent": false,
+      "note": "仅网易一源。"
+    }
+  ]
+}

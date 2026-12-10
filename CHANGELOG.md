@@ -2,6 +2,22 @@
 
 本项目遵循 Semantic Versioning，版本语义见开发文档 10.4。
 
+## Unreleased
+
+### 变更
+- **真实案件事实推演首跑（梁杰财案，纽约布鲁克林地铁围殴致死案）**：境外法域、
+  无案号、媒体多源来源的 14 条事实按五态标注制成推演台账
+  （`tests/fixtures/liang-2026/facts.json`），走生产绑定路径跑通建案→阅卷入库→
+  状态机升级→汇聚冲突→四阶段对抗推演→输出门禁→脱敏全链路
+  （`liang_jiecai_test.go`，入口 `go test -run TestLiangJiecai`）；推演记录归档
+  `tests/eval/report-liang-2026-12-10.md`，暴露的 10 个产品缺口（含 1 处门禁漏拦：
+  存在冲突事实被单说引用时不要求并列标注）按优先级记录于
+  `docs/liang-2026-gaps.md`；门禁对抗集 `eval/samples/gate_adversarial.jsonl`
+  增 4 条本案样本（英文姓名/冲突并列/无依据≠不存在）；推演数据仓档案
+  （事实台账 JSONL + 来源留档 + 推演记录）首推 gitea 远端 OpenCourtData
+  `cases/liang-2026-brooklyn/`。验证：gofmt 空、go vet 过、
+  `go test -count=1 ./...` 20 包全绿。
+
 ## v0.4.2（2026-11-23）
 
 ### 变更
