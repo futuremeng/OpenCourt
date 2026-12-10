@@ -13,7 +13,7 @@ import (
 
 func TestUpgradeFactBackendDeterministic(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("确定性复核案", "", ""); err != nil {
+	if _, err := a.CreateCase("确定性复核案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.scope().SaveDocument("DOC-N", "/x/native.pdf",
@@ -58,8 +58,9 @@ func TestUpgradeFactBackendDeterministic(t *testing.T) {
 	}
 
 	// 4) 涉及该事实的未解决冲突（存储层要求至少涉及两份事实）：
-	// 并列展示、人工判断，不得进强态。人工消解后的复升路径当前无存储层
-	// 更新接口（ResolveConflict 仅纯函数），本测试不覆盖，已在报告如实标注。
+	// 并列展示、人工判断，不得进强态。人工消解后经 App.ResolveConflict
+	// 存储出口落库（v0.4 缺口 G-3 已修，梁杰财案推演暴露），复升路径在
+	// 本测试闭合——原「消解仅纯函数、无存储层更新接口」断点不再成立。
 	fFresh, err := a.CreateFact("冲突下的事实", "/x/native.pdf", 1, "原生文本层原文", false)
 	if err != nil {
 		t.Fatal(err)
@@ -74,5 +75,17 @@ func TestUpgradeFactBackendDeterministic(t *testing.T) {
 	}
 	if got, _ := a.scope().GetFact(fFresh.FactID); got.State != domain.StateSingleSource {
 		t.Errorf("冲突拒绝后状态不得变化: %s", got.State)
+	}
+
+	// 5) 人工消解落库（G-3）：消解回填 facts.conflict_id 留痕，消解后
+	// 复升路径走通（后端确定性重算放行，不靠前端声明）。
+	if _, err := a.ResolveConflict("C-P13"); err != nil {
+		t.Fatalf("人工消解落库失败: %v", err)
+	}
+	if got, _ := a.scope().GetFact(fFresh.FactID); got.ConflictID != "C-P13" {
+		t.Errorf("消解应回填 facts.conflict_id 留痕: %+v", got)
+	}
+	if _, err := a.UpgradeFact(fFresh.FactID, string(domain.StateTracedConfirmed), true, true, true); err != nil {
+		t.Fatalf("消解后复升路径必须走通: %v", err)
 	}
 }

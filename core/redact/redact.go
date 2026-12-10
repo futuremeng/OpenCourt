@@ -45,6 +45,13 @@ var (
 	reEmail = regexp.MustCompile(`\b[A-Za-z0-9._%+\-]+@([A-Za-z0-9.\-]+\.[A-Za-z]{2,})\b`)
 	// 地址泛化：截取到首个 市/区/县 为止。
 	reAddress = regexp.MustCompile(`([\p{Han}]{2,12}?(?:市|区|县))[\p{Han}0-9a-zA-Z\-—_（）()]{0,40}`)
+	// 案号保留（多法域正则，G-2）：中式案式「（2024）京01民初1号」与
+	// 纽约式案卷号「Index No. 302532/2024」「Docket No. …」等照录不脉敏。
+	// 识别不到不造审计——「无案号」如实缺省，不虚构占位案式。
+	reCaseNo = regexp.MustCompile(
+		`(?:（\d{4}）|\(\d{4}\)|〔\d{4}〕)[0-9A-Za-z\p{Han}]{1,24}号` +
+			`|(?i:[Ii]ndex\s+[Nn]o\.?\s*\d{1,9}[/0-9A-Za-z\-]{0,12})` +
+			`|(?i:[Dd]ocket\s+[Nn]o\.?\s*[0-9A-Za-z/\-]{1,20})`)
 	// 门牌级地址（补漏）：不含 市/区/县 前缀的「××路88号院3号楼」「××村7组」
 	// 形态——reAddress 匹配不到，此前会整段漏网。保留到路/街/村级，其后全抹。
 	// 第二组字符集刻意只含门牌/楼栋用字与数字，不含「路/线/和/平」等，
@@ -166,8 +173,10 @@ func (r *Redactor) RedactText(text string) Result {
 		return g[1]
 	})
 
-	// 9. 案号保留（不脱敏），仅记录审计。
-	if strings.Contains(res.Text, "民初") || strings.Contains(res.Text, "民终") {
+	// 9. 案号保留（不脱敏），仅记录审计——G-2：多法域正则识别，识别不到
+	//    不造审计（「无案号」如实缺省，与旧版 民初/民终 字面检查相比不再
+	//    把普通含「民初/民终」叙述当成案式，也不漏纽约式案卷号）。
+	if len(reCaseNo.FindAllString(res.Text, -1)) > 0 {
 		res.Actions = append(res.Actions, Action{
 			RuleID: "CASE_NO_KEEP", OriginalHash: "",
 			Strategy: "keep", Restorable: false, Timestamp: now,

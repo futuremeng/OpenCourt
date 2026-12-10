@@ -320,14 +320,14 @@ func TestCaseLifecycle(t *testing.T) {
 	if err != nil || cur.CaseID != domain.DefaultCaseID {
 		t.Fatalf("初始应为默认案件: %+v %v", cur, err)
 	}
-	if _, err := a.CreateCase("", "", ""); err == nil {
+	if _, err := a.CreateCase("", "", "", ""); err == nil {
 		t.Error("空标题应被拒绝")
 	}
-	if _, err := a.CreateCase("x 案", "", "BOGUS"); err == nil {
+	if _, err := a.CreateCase("x 案", "", "BOGUS", ""); err == nil {
 		t.Error("非法阶段应被拒绝")
 	}
 
-	c, err := a.CreateCase("民间借贷纠纷", "民间借贷", "FIRST_TRIAL")
+	c, err := a.CreateCase("民间借贷纠纷", "民间借贷", "FIRST_TRIAL", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +412,7 @@ func TestCaseBindingsFailClosedWithoutSource(t *testing.T) {
 func TestConcurrentCaseSwitchAndReads(t *testing.T) {
 	dir := t.TempDir()
 	a := newCaseApp(t, dir)
-	c2, err := a.CreateCase("并发案件", "", "")
+	c2, err := a.CreateCase("并发案件", "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

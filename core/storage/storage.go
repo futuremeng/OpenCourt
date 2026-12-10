@@ -131,7 +131,7 @@ func configure(db *sql.DB) error {
 // Open 打开（或创建）SQLite 数据库并完成全部迁移：
 //  1. 业务表结构（新库建表即含 case_id）；
 //  2. 存量库案件隔离幂等迁移（迁移前自动备份 <db>.bak-<ts>，plan-v0.2 §9）；
-//  3. cases / law_refs / case_refs 表；
+//  3. cases / law_refs / case_refs 表（cases 含 case_no 列，G-2 幂等迁移）；
 //  4. 确保默认案件存在（存量数据归 CASE-DEFAULT，不丢历史）。
 func Open(path string) (*Store, error) {
 	db, err := sql.Open("sqlite", path)
@@ -157,6 +157,10 @@ func Open(path string) (*Store, error) {
 	if _, err := db.Exec(casesSchema); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("案件表迁移失败: %w", err)
+	}
+	if err := migrateCaseNo(db, path); err != nil {
+		db.Close()
+		return nil, err
 	}
 	if err := migrateLawRefLawID(db, path); err != nil {
 		db.Close()
@@ -301,6 +305,56 @@ func (sc *CaseScope) ListConflicts() ([]domain.Conflict, error) {
 		})
 	}
 	return out, rows.Err()
+}
+
+// UpdateConflictResolution 人工消解的存储出口（G-3，梁杰财案推演暴露：
+// 消解只在 statemachine 纯函数层置位，重启即丢）：置 is_resolved 并在同一
+// 事务内回填冲突内事实的 facts.conflict_id 留痕——消解后可溯源、冲突下的
+// 事实可走复升路径。调用方必须已经过 statemachine.ResolveConflict 仲裁
+// （resolverIsHuman=true 由 App 绑定层保证），本层不做消解的价值判断。
+func (sc *CaseScope) UpdateConflictResolution(conflictID string, resolved bool) error {
+	var fj string
+	row := sc.db().QueryRow(
+		`SELECT fact_ids_json FROM conflicts WHERE conflict_id = ? AND case_id = ?`,
+		conflictID, sc.caseID)
+	if err := row.Scan(&fj); err != nil {
+		return fmt.Errorf("冲突不存在: %s", conflictID)
+	}
+	var ids []string
+	if err := json.Unmarshal([]byte(fj), &ids); err != nil {
+		return fmt.Errorf("冲突 %s fact_ids 损坏: %w", conflictID, err)
+	}
+	flag := 0
+	if resolved {
+		flag = 1
+	}
+	tx, err := sc.db().Begin()
+	if err != nil {
+		return err
+	}
+	res, err := tx.Exec(
+		`UPDATE conflicts SET is_resolved = ? WHERE conflict_id = ? AND case_id = ?`,
+		flag, conflictID, sc.caseID)
+	if err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		_ = tx.Rollback()
+		return fmt.Errorf("冲突不存在: %s", conflictID)
+	}
+	if resolved {
+		now := time.Now().UTC()
+		for _, id := range ids {
+			if _, err := tx.Exec(
+				`UPDATE facts SET conflict_id = ?, updated_at = ? WHERE fact_id = ? AND case_id = ?`,
+				conflictID, now, id, sc.caseID); err != nil {
+				_ = tx.Rollback()
+				return err
+			}
+		}
+	}
+	return tx.Commit()
 }
 
 type scanner interface {

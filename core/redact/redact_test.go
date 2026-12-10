@@ -106,3 +106,29 @@ func TestRestoreTable(t *testing.T) {
 		t.Error("还原表条目数错误")
 	}
 }
+
+// TestRedactCaseNoMultiJurisdiction G-2：案号保留扩为多法域正则——
+// 纽约式案卷号识别并留审计；识别不到不造审计，如实缺省。
+func TestRedactCaseNoMultiJurisdiction(t *testing.T) {
+	r := New(nil)
+	res := r.RedactText("纽约布鲁克林国王县家庭法院起诉，Index No. 302532/2024；关联案 Docket No. 302532-2024。")
+	if !strings.Contains(res.Text, "Index No. 302532/2024") || !strings.Contains(res.Text, "Docket No. 302532-2024") {
+		t.Errorf("纽约式案卷号不应被脱敏: %s", res.Text)
+	}
+	keep := false
+	for _, a := range res.Actions {
+		if a.RuleID == "CASE_NO_KEEP" {
+			keep = true
+		}
+	}
+	if !keep {
+		t.Errorf("纽约式案号识别应留 CASE_NO_KEEP 审计: %+v", res.Actions)
+	}
+	// 识别不到（无案号）→ 不造审计，如实缺省。
+	res2 := r.RedactText("本案无案号（境外案件、起诉阶段）。")
+	for _, a := range res2.Actions {
+		if a.RuleID == "CASE_NO_KEEP" {
+			t.Errorf("识别不到案号不应造审计: %+v", res2.Actions)
+		}
+	}
+}

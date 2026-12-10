@@ -5,6 +5,26 @@
 ## Unreleased
 
 ### 变更
+- **梁杰财案推演 P0 三缺口修复（docs/liang-2026-gaps.md G-1/G-2/G-3）**：
+  - **G-1 冲突并列标注门禁**：`core/gate/gate.go` 新增违规类
+    `CONFLICT_UNMARKED`——引用「存在冲突」（CONFLICTED）事实时，输出必须
+    携带并列标注（「两说并存」「存在冲突」措辞，或冲突双方 FACT- 引用
+    同现），单说定论式引用拦截；`flow.CheckUtterance` 同判定生效（推演
+    发言门禁）；对抗集 `eval/samples/gate_adversarial.jsonl` 补 3 条本案
+    样本（`eval/gateeval.go` GateSample 增可选 facts 事实上下文，带 facts
+    的样本走 gate.Check 全量门禁），原漏拦场景「致命一击系 12 岁嫌疑人踩
+    气管所致」现被拦；
+  - **G-2 案号字段**：`domain.Case` 增 `CaseNo`（自由文本可空，空值界面
+    如实显示「无案号」不隐藏字段）；`cases` 表幂等迁移补 `case_no` 列；
+    `redact` 案号保留规则扩为多法域正则（中式案式 + 纽约式 Index/Docket
+    案卷号），识别不到不造审计如实缺省；`App.CreateCase` 绑定增第四参
+    案号，前端案件头（CaseBar 显示 案号/无案号）与新建表单随改；
+  - **G-3 消解存储出口**：`CaseScope.UpdateConflictResolution(conflictID,
+    resolved)`（同事务回填 facts.conflict_id 留痕）+ `App.ResolveConflict`
+    绑定（内部仍走 statemachine.ResolveConflict，resolverIsHuman=true 由
+    绑定层保证），消解重启不丢；消解后冲突下事实可走复升路径（原 P13
+    如实标注的断点闭合）；新增 `TestLiangJiecaiConflictResolution`（本案
+    FACT-LC-10 消解→留痕→复升全链路）与 P13 测试断点双向覆盖。
 - **真实案件事实推演首跑（梁杰财案，纽约布鲁克林地铁围殴致死案）**：境外法域、
   无案号、媒体多源来源的 14 条事实按五态标注制成推演台账
   （`tests/fixtures/liang-2026/facts.json`），走生产绑定路径跑通建案→阅卷入库→

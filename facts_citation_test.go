@@ -11,7 +11,7 @@ import (
 
 func TestCreateFactCitationLocated(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("引用定位案", "", ""); err != nil {
+	if _, err := a.CreateCase("引用定位案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.scope().SaveDocument("DOC-1", "/x/起诉状.txt",

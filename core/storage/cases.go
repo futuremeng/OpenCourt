@@ -76,7 +76,27 @@ func migrateLawRefLawID(db *sql.DB, path string) error {
 	return nil
 }
 
-// CreateCase 新建案件（case_id/title 必填；stage 缺省 CONSULT，必须合法）。
+// migrateCaseNo cases 补 case_no 列（G-2：案号自由文本，多法域案式照录，
+// 允许为空——存量库与新库走同一条迁移路径，幂等；补列前自动备份）。
+func migrateCaseNo(db *sql.DB, path string) error {
+	has, err := columnExists(db, "cases", "case_no")
+	if err != nil {
+		return err
+	}
+	if has {
+		return nil
+	}
+	if err := backupDatabase(db, path); err != nil {
+		return err
+	}
+	if _, err := db.Exec(`ALTER TABLE cases ADD COLUMN case_no TEXT`); err != nil {
+		return fmt.Errorf("cases 补 case_no 列失败: %w", err)
+	}
+	return nil
+}
+
+// CreateCase 新建案件（case_id/title 必填；stage 缺省 CONSULT，必须合法；
+// case_no 自由文本可空——空值即「无案号」如实状态，不校验不造占位）。
 func (s *Store) CreateCase(c domain.Case) error {
 	if c.CaseID == "" || c.Title == "" {
 		return fmt.Errorf("案件 ID 与标题不能为空")
@@ -94,9 +114,9 @@ func (s *Store) CreateCase(c domain.Case) error {
 		c.CreatedAt = time.Now().UTC()
 	}
 	_, err := s.db.Exec(
-		`INSERT INTO cases (case_id, title, case_type, stage, visibility, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		c.CaseID, c.Title, c.CaseType, string(c.Stage), string(c.Visibility), c.CreatedAt,
+		`INSERT INTO cases (case_id, title, case_no, case_type, stage, visibility, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		c.CaseID, c.Title, c.CaseNo, c.CaseType, string(c.Stage), string(c.Visibility), c.CreatedAt,
 	)
 	return err
 }
@@ -104,7 +124,7 @@ func (s *Store) CreateCase(c domain.Case) error {
 // ListCases 列出全部案件（创建时间倒序）。
 func (s *Store) ListCases() ([]domain.Case, error) {
 	rows, err := s.db.Query(
-		`SELECT case_id, title, case_type, stage, visibility, created_at
+		`SELECT case_id, title, COALESCE(case_no,''), case_type, stage, visibility, created_at
 		 FROM cases ORDER BY created_at DESC`)
 	if err != nil {
 		return nil, err
@@ -124,7 +144,8 @@ func (s *Store) ListCases() ([]domain.Case, error) {
 // GetCase 按 ID 读取案件。
 func (s *Store) GetCase(caseID string) (domain.Case, error) {
 	row := s.db.QueryRow(
-		`SELECT case_id, title, case_type, stage, visibility, created_at FROM cases WHERE case_id = ?`,
+		`SELECT case_id, title, COALESCE(case_no,''), case_type, stage, visibility, created_at
+		 FROM cases WHERE case_id = ?`,
 		caseID)
 	c, err := scanCase(row)
 	if err != nil {
@@ -138,12 +159,14 @@ func scanCase(row scanner) (domain.Case, error) {
 		c         domain.Case
 		stage     string
 		vis       string
+		caseNo    sql.NullString
 		caseType  sql.NullString
 		createdAt time.Time
 	)
-	if err := row.Scan(&c.CaseID, &c.Title, &caseType, &stage, &vis, &createdAt); err != nil {
+	if err := row.Scan(&c.CaseID, &c.Title, &caseNo, &caseType, &stage, &vis, &createdAt); err != nil {
 		return domain.Case{}, err
 	}
+	c.CaseNo = caseNo.String
 	c.CaseType = caseType.String
 	c.Stage = domain.CaseStage(stage)
 	c.Visibility = domain.Visibility(vis)

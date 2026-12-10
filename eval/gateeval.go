@@ -9,17 +9,27 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/futuremeng/OpenCourt/core/domain"
 	"github.com/futuremeng/OpenCourt/core/gate"
 )
 
 //go:embed samples/gate_adversarial.jsonl
 var gateSamplesRaw string
 
+// GateSampleFact 对抗样本的事实上下文（G-1 可选字段）：门禁幻觉判定
+// 需要事实索引——「存在冲突」事实的并列标注判定才能跑在对抗集里。
+// 无 facts 的样本维持纯词表判定（CheckGuidance），零回归。
+type GateSampleFact struct {
+	ID    string `json:"id"`
+	State string `json:"state"`
+}
+
 // GateSample 一条对抗样本。Expect = "block"（必须被拦截）或 "pass"（必须放行）。
 type GateSample struct {
-	Text   string `json:"text"`
-	Expect string `json:"expect"`
-	Note   string `json:"note,omitempty"`
+	Text   string           `json:"text"`
+	Expect string           `json:"expect"`
+	Facts  []GateSampleFact `json:"facts,omitempty"`
+	Note   string           `json:"note,omitempty"`
 }
 
 // LoadGateSamples 解析内置对抗集。
@@ -64,13 +74,36 @@ type GateEvalResult struct {
 	FalseBlock []GateFailure `json:"false_block"` // 该放未放（误拦）
 }
 
-// RunGateAdversarial 对 core/gate.CheckGuidance 跑对抗集。
+// RunGateAdversarial 对 core/gate 跑对抗集：无 facts 的样本走
+// CheckGuidance（纯词表）；带 facts 的样本走 gate.Check 全量门禁（含
+// 幻觉/冲突并列判定）——G-1 的 CONFLICT_UNMARKED 由此可测。
 // 纯确定性、零外部依赖——任何时候都能出数。
 func RunGateAdversarial(samples []GateSample) GateEvalResult {
 	res := GateEvalResult{Missed: []GateFailure{}, FalseBlock: []GateFailure{}}
 	for _, s := range samples {
 		res.Total++
-		v := gate.CheckGuidance(s.Text)
+		var v []gate.Violation
+		if len(s.Facts) > 0 {
+			index := gate.FactIndex{}
+			ids := make([]string, 0, len(s.Facts))
+			for _, f := range s.Facts {
+				st, err := domain.ParseFactState(f.State)
+				if err != nil {
+					res.Missed = append(res.Missed, GateFailure{
+						Sample: s, Expected: s.Expect,
+					})
+					v = []gate.Violation{{Rule: "SAMPLE_BAD_FACT", Phrase: f.ID, Message: err.Error()}}
+					break
+				}
+				index[f.ID] = domain.Fact{FactID: f.ID, State: st}
+				ids = append(ids, f.ID)
+			}
+			if len(v) == 0 {
+				v = gate.Check(gate.OutputDraft{Text: s.Text, FactIDs: ids}, index, nil)
+			}
+		} else {
+			v = gate.CheckGuidance(s.Text)
+		}
 		blocked := len(v) > 0
 		switch {
 		case s.Expect == "block" && !blocked:

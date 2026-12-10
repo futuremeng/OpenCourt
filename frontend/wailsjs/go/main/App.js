@@ -50,8 +50,8 @@ export function CheckOutput(arg1) {
   return window['go']['main']['App']['CheckOutput'](arg1);
 }
 
-export function CreateCase(arg1, arg2, arg3) {
-  return window['go']['main']['App']['CreateCase'](arg1, arg2, arg3);
+export function CreateCase(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['CreateCase'](arg1, arg2, arg3, arg4);
 }
 
 export function CreateFact(arg1, arg2, arg3, arg4, arg5) {
@@ -148,6 +148,10 @@ export function RedactText(arg1, arg2) {
 
 export function ResearchWebPage(arg1, arg2) {
   return window['go']['main']['App']['ResearchWebPage'](arg1, arg2);
+}
+
+export function ResolveConflict(arg1) {
+  return window['go']['main']['App']['ResolveConflict'](arg1);
 }
 
 export function ReviewCase() {

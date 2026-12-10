@@ -239,6 +239,16 @@ func CheckGrounding(out OutputDraft, index FactIndex, refs RefIndex) []Violation
 				Message: fmt.Sprintf("事实 %s 为「对方主张未验证」，禁止出现在事实段落，必须显式标注「对方主张」", id),
 			})
 		}
+		// G-1（梁杰财案推演暴露，docs/liang-2026-gaps.md）：汇聚器已登记的
+		// 「存在冲突」事实被引用时，输出不得单说定论——必须携带并列标注
+		// （「两说并存」「存在冲突」）或冲突双方 FACT- 引用同现，否则拦截。
+		if f.State == domain.StateConflicted && !conflictParallelMarked(out, id, index) {
+			violations = append(violations, Violation{
+				Rule:    "CONFLICT_UNMARKED",
+				Phrase:  id,
+				Message: fmt.Sprintf("引用的事实 %s 状态为「存在冲突」：必须并列标注（「两说并存」「存在冲突」措辞，或冲突双方 FACT- 引用同现），否则不得以单说定论口吻输出", id),
+			})
+		}
 	}
 	for _, c := range out.Citations {
 		if !c.Valid() {
@@ -266,4 +276,32 @@ func Check(out OutputDraft, index FactIndex, refs RefIndex) []Violation {
 	all = append(all, CheckGuidance(out.Text)...)
 	all = append(all, CheckGrounding(out, index, refs)...)
 	return all
+}
+
+// conflictParallelMarks 并列标注措辞：冲突事实被引用时，输出文本携带
+// 其一即视为已按「存在冲突」并列标注（G-1）。词表刻意最小化——
+// 「互相矛盾」「并列展示」等叙述词不进表，留给冲突双方引用同现兼容。
+var conflictParallelMarks = []string{"两说并存", "存在冲突"}
+
+// conflictParallelMarked 判定冲突事实的并列标注是否已满足：
+//  1. 文本携带「两说并存」「存在冲突」措辞；或
+//  2. 冲突双方 FACT- 引用同现——待检集合内另有一条索引中存在且
+//     状态为「存在冲突」的事实（汇聚器同一要件分组登记的两说）。
+//
+// 两者都不满足即单说引用，CONFLICT_UNMARKED 拦截。
+func conflictParallelMarked(out OutputDraft, id string, index FactIndex) bool {
+	for _, m := range conflictParallelMarks {
+		if strings.Contains(out.Text, m) {
+			return true
+		}
+	}
+	for _, other := range out.FactIDs {
+		if other == id {
+			continue
+		}
+		if fo, ok := index[other]; ok && fo.State == domain.StateConflicted {
+			return true
+		}
+	}
+	return false
 }

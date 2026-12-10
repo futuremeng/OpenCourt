@@ -12,7 +12,7 @@
     "title": "梁杰财纽约布鲁克林地铁围殴致死案",
     "case_type": "境外刑案（纽约州法）",
     "stage": "FIRST_TRIAL",
-    "_案号": "本案无卷宗案号（境外案件、起诉阶段），案件模型当前亦无案号字段——缺口见 docs/liang-2026-gaps.md"
+    "_案号": "本案无卷宗案号（境外案件、起诉阶段）；案件模型已有 CaseNo 字段（G-2 已修），本案如实留空——界面显示「无案号」"
   },
   "sources": [
     {"key": "ifeng-kaoting", "title": "凤凰网：开庭报道", "url": "https://news.ifeng.com/c/8yiGbtDGzni", "file": "media/ifeng-kaoting.txt"},

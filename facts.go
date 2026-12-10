@@ -145,6 +145,43 @@ func (a *App) ListConflicts() ([]domain.Conflict, error) {
 	return a.scope().ListConflicts()
 }
 
+// ResolveConflict 冲突的人工消解（G-3 存储出口，梁杰财案推演暴露：
+// 消解只在纯函数层置位、重启即丢）。只有绑定入口能消解——
+// resolverIsHuman=true 由本绑定层保证，模型/自动路径进不来；内部仍走
+// statemachine.ResolveConflict 同一仲裁。消解成功后经
+// UpdateConflictResolution 落库并回填 facts.conflict_id 留痕，冲突下的
+// 事实随即可走复升路径（P13 断点闭合）。审计 CONFLICT_RESOLVE。
+func (a *App) ResolveConflict(conflictID string) (domain.Conflict, error) {
+	conflicts, err := a.scope().ListConflicts()
+	if err != nil {
+		return domain.Conflict{}, err
+	}
+	var target domain.Conflict
+	var found bool
+	for _, c := range conflicts {
+		if c.ConflictID == conflictID {
+			target, found = c, true
+			break
+		}
+	}
+	if !found {
+		return domain.Conflict{}, fmt.Errorf("冲突不存在: %s", conflictID)
+	}
+	if target.IsResolved {
+		return target, nil // 已消解：幂等放行，不重复审计
+	}
+	solved, err := statemachine.ResolveConflict(target, true)
+	if err != nil {
+		_ = a.auditLog.Log(a.profile.Role, "CONFLICT_RESOLVE_BLOCKED", conflictID, err.Error())
+		return target, err
+	}
+	if err := a.scope().UpdateConflictResolution(conflictID, true); err != nil {
+		return target, err
+	}
+	_ = a.auditLog.Log(a.profile.Role, "CONFLICT_RESOLVE", conflictID, solved.ConflictPoint)
+	return solved, nil
+}
+
 // refIDRe 从待检文本中抽取引用标识（FACT- / LAW- / CASE-）。门禁据此做落地
 // 检查：文本里出现、但本案索引/留痕里没有的标识即幻觉。CASE-DEFAULT 是案件
 // 标识不是引用，显式排除（否则提到默认案件就误报）。

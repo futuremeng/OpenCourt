@@ -67,8 +67,9 @@ func (a *App) validatedCaseID(id string) string {
 }
 
 // CreateCase 新建案件并即时切换为当前案件。标题必填；案由为自由文本
-// （不自动判定案由）；stage 缺省 CONSULT，非法阶段直接报错。
-func (a *App) CreateCase(title, caseType, stage string) (domain.Case, error) {
+// （不自动判定案由）；stage 缺省 CONSULT，非法阶段直接报错；caseNo 为
+// 案号自由文本（G-2：多法域案式照录不校验格式，可空——空即「无案号」）。
+func (a *App) CreateCase(title, caseType, stage, caseNo string) (domain.Case, error) {
 	if strings.TrimSpace(title) == "" {
 		return domain.Case{}, fmt.Errorf("案件标题不能为空")
 	}
@@ -80,13 +81,18 @@ func (a *App) CreateCase(title, caseType, stage string) (domain.Case, error) {
 		}
 	}
 	c := domain.Case{
-		CaseID: newID("CASE"), Title: strings.TrimSpace(title), CaseType: strings.TrimSpace(caseType),
-		Stage: st, Visibility: domain.VisBoth, CreatedAt: time.Now().UTC(),
+		CaseID: newID("CASE"), Title: strings.TrimSpace(title), CaseNo: strings.TrimSpace(caseNo),
+		CaseType: strings.TrimSpace(caseType),
+		Stage:    st, Visibility: domain.VisBoth, CreatedAt: time.Now().UTC(),
 	}
 	if err := a.store.CreateCase(c); err != nil {
 		return domain.Case{}, err
 	}
-	_ = a.auditLog.Log(a.profile.Role, "CASE_CREATE", c.CaseID, c.Title)
+	detail := c.Title
+	if c.CaseNo != "" {
+		detail += "（案号 " + c.CaseNo + "）"
+	}
+	_ = a.auditLog.Log(a.profile.Role, "CASE_CREATE", c.CaseID, detail)
 	if err := a.SwitchCase(c.CaseID); err != nil {
 		return c, err
 	}

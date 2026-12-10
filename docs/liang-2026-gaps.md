@@ -12,6 +12,13 @@
 
 ### G-1 门禁漏拦：「存在冲突」事实被引用时不要求并列标注
 
+> **✅ 已修（2026-12-10）**：`core/gate/gate.go` 新增违规类 `CONFLICT_UNMARKED`，
+> 引用 CONFLICTED 事实必须携带并列标注（「两说并存」「存在冲突」措辞或
+> 冲突双方 FACT- 引用同现）；`flow.CheckUtterance` 同判定生效（推演反例
+> 已入 `TestLiangJiecaiSimulation`）；对抗集补 3 条本案样本（带事实上下
+> 文，`eval/gateeval.go` 支持 facts 字段）；原漏拦场景在
+> `TestLiangJiecaiGates` 如实断言被拦。
+
 - 本案表现：`CheckGrounding` 只拦「无依据」（HALLUCINATION）与「对方
   主张」（OPPONENT_CLAIM_IN_FACT）。「致命一击来源」要件下的两说并存
   事实（FACT-LC-10 踩气管说 / FACT-LC-11 踩踏面部说）标注
@@ -27,6 +34,12 @@
 
 ### G-2 案件模型没有案号字段（无案号 / 境外案号无处登记）
 
+> **✅ 已修（2026-12-10）**：`domain.Case` 增 `CaseNo`（自由文本可空，
+> 空值界面如实显示「无案号」）；`cases` 表幂等补 `case_no` 列；
+> `redact` 案号保留规则扩为多法域正则（中式案式 + 纽约式 Index/Docket
+> 案卷号），识别不到不造审计如实缺省；`App.CreateCase` 绑定增案号参数，
+> 前端案件头与新建表单随改（`CaseBar.vue`）。
+
 - 本案表现：`domain.Case` 只有 CaseID/Title/CaseType/Stage——纽约案件
   既无中国式案号（起诉阶段），境外案号格式也无字段可存；`redact` 的案号
   保留审计只认「民初/民终」两个中文民事案式，境外案式与「无案号」如实
@@ -38,6 +51,13 @@
   CreateCase 绑定、前端案件头。
 
 ### G-3 冲突消解断在纯函数层：人工消解无存储层出口
+
+> **✅ 已修（2026-12-10）**：`CaseScope.UpdateConflictResolution(conflictID,
+> resolved)` 落库出口（同事务回填 facts.conflict_id 留痕）；
+> `App.ResolveConflict` 绑定（内部仍走 statemachine.ResolveConflict，
+> resolverIsHuman=true 由绑定层保证）；消解后复升路径闭合：
+> `TestLiangJiecaiConflictResolution`（本案 FACT-LC-10）与
+> `TestUpgradeFactBackendDeterministic`（原 P13 如实标注的断点）双向验过。
 
 - 本案表现：两说冲突经 `statemachine.ResolveConflict(conflict, true)`
   人工消解只在内存里置 `IsResolved`，`conflicts` 表没有更新接口——重启

@@ -12,6 +12,7 @@ const cases = ref<any[]>([]);
 const current = ref<any | null>(null);
 const title = ref("");
 const caseType = ref("");
+const caseNo = ref("");
 const stage = ref("CONSULT");
 const error = ref("");
 const creating = ref(false);
@@ -47,9 +48,10 @@ async function createCase() {
   error.value = "";
   creating.value = true;
   try {
-    await App.CreateCase(title.value.trim(), caseType.value.trim(), stage.value);
+    await App.CreateCase(title.value.trim(), caseType.value.trim(), stage.value, caseNo.value.trim());
     title.value = "";
     caseType.value = "";
+    caseNo.value = "";
     await refresh();
     emit("switched");
   } catch (e) {
@@ -77,6 +79,7 @@ defineExpose({ refresh, focusNewCase });
       当前案件：<b>{{ current.title }}</b>
       <span class="meta">
         <template v-if="current.case_type">{{ current.case_type }} · </template>{{ stageLabel(current.stage) }}
+        · 案号 {{ current.case_no || "无案号" }}
       </span>
     </span>
     <select
@@ -90,6 +93,7 @@ defineExpose({ refresh, focusNewCase });
     <span class="spacer"></span>
     <input ref="titleInput" v-model="title" aria-label="新案件标题" placeholder="新案件标题" class="title" />
     <input v-model="caseType" aria-label="案由/类型（可选）" placeholder="案由/类型（可选）" class="type" />
+    <input v-model="caseNo" aria-label="案号（可选）" placeholder="案号（可选）" class="caseno" />
     <select v-model="stage" aria-label="案件阶段">
       <option v-for="s in stages" :key="s.code" :value="s.code">{{ s.label }}</option>
     </select>
@@ -109,5 +113,6 @@ defineExpose({ refresh, focusNewCase });
 .spacer { flex: 1; }
 input.title { width: 180px; }
 input.type { width: 140px; }
+input.caseno { width: 120px; }
 .err { color: var(--bad); }
 </style>
