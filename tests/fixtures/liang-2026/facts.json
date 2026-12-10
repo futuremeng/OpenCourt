@@ -6,7 +6,8 @@
     "引用 snippet 必须能在对应文档对应页原文定位（verify.Locate 同一判定）。",
     "facts[].state 是推演完成后的目标五态标注（门禁/状态机应达成的结果），",
     "推演入口：go test -run TestLiangJiecaiCase ./... （见 liang_jiecai_test.go）。",
-    "数据仓档案（事实台账 JSONL + 来源留档 + 推演记录）见 gitea 远端 OpenCourtData 仓。"
+    "数据仓档案（事实台账 JSONL + 来源留档 + 推演记录）见 gitea 远端 OpenCourtData 仓。",
+    "documents[].sha256 为网页快照哈希（G-4 已修）：按页码序拼接规范化页文本的 sha256，verify.SnapshotHash 同口径——复跑纪律同 eval manifest sha256 思想，台账快照被改动即校验失败。fetched_at 为台账多源核对的抓取日期（2026-12-10，精度如实到日，时间部分 00:00:00Z 为占位精度）。"
   ],
   "case": {
     "title": "梁杰财纽约布鲁克林地铁围殴致死案",
@@ -15,44 +16,86 @@
     "_案号": "本案无卷宗案号（境外案件、起诉阶段）；案件模型已有 CaseNo 字段（G-2 已修），本案如实留空——界面显示「无案号」"
   },
   "sources": [
-    {"key": "ifeng-kaoting", "title": "凤凰网：开庭报道", "url": "https://news.ifeng.com/c/8yiGbtDGzni", "file": "media/ifeng-kaoting.txt"},
-    {"key": "ifeng-yuanchuang", "title": "凤凰原创：返乡前9天倒在站台", "url": "https://original.ifeng.com/c/8yisWN02Ruk", "file": "media/ifeng-yuanchuang.txt"},
-    {"key": "sina-chuting", "title": "新浪财经：出庭细节", "url": "https://finance.sina.com.cn/wm/2026-12-09/doc-inkcnwnu5651575.shtml", "file": "media/sina-chuting.txt"},
-    {"key": "tencent-shenwang", "title": "红星新闻/腾讯新闻：身亡与起诉书", "url": "https://news.qq.com/rain/a/20261205A05BWC00", "file": "media/tencent-shenwang.txt"},
-    {"key": "jiemian-shiren", "title": "界面新闻：嫌疑人身份梳理", "url": "https://www.jiemian.com/article/15418918.html", "file": "media/jiemian-shiren.txt"},
-    {"key": "163-faguan", "title": "网易新闻：法官争议与家属声明", "url": "https://www.163.com/news/article/LDMV3LE40001899O.html", "file": "media/163-faguan.txt"},
-    {"key": "baike", "title": "百度百科「梁杰财」「梁杰财被殴杀案」词条（2026-12 建）", "url": "https://baike.baidu.com/", "file": ""}
+    {
+      "key": "ifeng-kaoting",
+      "title": "凤凰网：开庭报道",
+      "url": "https://news.ifeng.com/c/8yiGbtDGzni",
+      "file": "media/ifeng-kaoting.txt"
+    },
+    {
+      "key": "ifeng-yuanchuang",
+      "title": "凤凰原创：返乡前9天倒在站台",
+      "url": "https://original.ifeng.com/c/8yisWN02Ruk",
+      "file": "media/ifeng-yuanchuang.txt"
+    },
+    {
+      "key": "sina-chuting",
+      "title": "新浪财经：出庭细节",
+      "url": "https://finance.sina.com.cn/wm/2026-12-09/doc-inkcnwnu5651575.shtml",
+      "file": "media/sina-chuting.txt"
+    },
+    {
+      "key": "tencent-shenwang",
+      "title": "红星新闻/腾讯新闻：身亡与起诉书",
+      "url": "https://news.qq.com/rain/a/20261205A05BWC00",
+      "file": "media/tencent-shenwang.txt"
+    },
+    {
+      "key": "jiemian-shiren",
+      "title": "界面新闻：嫌疑人身份梳理",
+      "url": "https://www.jiemian.com/article/15418918.html",
+      "file": "media/jiemian-shiren.txt"
+    },
+    {
+      "key": "163-faguan",
+      "title": "网易新闻：法官争议与家属声明",
+      "url": "https://www.163.com/news/article/LDMV3LE40001899O.html",
+      "file": "media/163-faguan.txt"
+    },
+    {
+      "key": "baike",
+      "title": "百度百科「梁杰财」「梁杰财被殴杀案」词条（2026-12 建）",
+      "url": "https://baike.baidu.com/",
+      "file": ""
+    }
   ],
+  "fetched_at": "2026-12-10T00:00:00Z",
   "documents": {
     "media/ifeng-kaoting.txt": {
       "pages": {
         "1": "2026年12月7日，两名未成年嫌疑人（13岁男嫌疑人与15岁女嫌疑人）的指控由攻击类罪名升级为谋杀罪。当晚布鲁克林国王县家庭法院听证，旁听席满员；15岁女嫌疑人微笑挥手，13岁男嫌疑人家属未到场，其兄电话连线。"
-      }
+      },
+      "sha256": "acc0f159504257e58bf4a2bed6f42db93909afe203e9eca53585b09cc22db41c"
     },
     "media/ifeng-yuanchuang.txt": {
       "pages": {
         "1": "2026年11月25日约21时30分，42岁的中国籍厨师梁杰财在前往表亲住处的途中被少年们挑衅并打掉帽子，他简单抵挡、试图脱身，随后被尾随进入地铁站，在D线Fort Hamilton Parkway站站台遭拳打脚踢、被按倒在地的水泥地面并重击头部，失去意识后施暴未停。"
-      }
+      },
+      "sha256": "905da2fa37dcfb0a9ac571312e2f00a338d3e9335c30a36933600caf06bb71fa"
     },
     "media/sina-chuting.txt": {
       "pages": {
         "1": "梁杰财被送往Maimonides Medical Center抢救：颅骨骨折、颅内出血、全身瘫痪，靠呼吸机维持，9天未恢复意识，并于2026年12月4日12时29分宣告不治。家属称妻子患慢性病需长期照护，家有年迈母亲与一名11至12岁的儿子。"
-      }
+      },
+      "sha256": "eb60de7dcc8a0233a7ef73567adda6ab45f888ce84a535b2f2dcbedb25f9fb4c"
     },
     "media/tencent-shenwang.txt": {
       "pages": {
         "1": "梁杰财经9天抢救无效，于2026年12月4日12时29分宣告不治，法医办公室裁定死于头部钝力伤并发症，性质为他杀。12岁的Christopher Rodriguez被指踩头与气管，属致命一击；17岁的Naizaya Gaddist为主嫌，被正式起诉谋杀未遂、持械意图致重伤攻击等重罪。"
-      }
+      },
+      "sha256": "bf01f1563db0fe57240315d1aa7aac31f12fbcf62ddf7f7a3aa01a2a27567037"
     },
     "media/jiemian-shiren.txt": {
       "pages": {
         "1": "本案涉案共4名嫌疑人，年龄12至17岁。17岁的Naizaya Gaddist为主嫌，12月2日首次出庭拒不认罪，还押少年拘留设施。12岁的Christopher Rodriguez今年已因重罪级攻击被捕约6次。13岁嫌疑人被指踩踏面部与头部，造成致命伤。15岁女嫌疑人系Gaddist女友，归家庭法院与法律局处理。代理律师吴女士称，13岁男孩或仅判18个月监期，骇人听闻，呼吁修法。"
-      }
+      },
+      "sha256": "185c7487fb62941458eb2c9475abf2b127e406ac0a385a8f577f1525a64b5e00"
     },
     "media/163-faguan.txt": {
       "pages": {
         "1": "非裔法官Craig S. Walker在庭上宽慰17岁嫌犯并称「这些只是指控」，引发华社请愿要求调查该法官。梁杰财家属发表声明，感谢市长马姆达尼与总统特朗普促成签证安排使家人赴美团聚，并宣布器官捐献；网络筹款已超过500万美元。"
-      }
+      },
+      "sha256": "38416d7939f536f27d080da5e409653cb348a978029fb9a717d48b0d30c983ff"
     }
   },
   "facts": [

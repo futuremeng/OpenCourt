@@ -132,3 +132,60 @@ func TestRedactCaseNoMultiJurisdiction(t *testing.T) {
 		}
 	}
 }
+
+// TestRedactOverseasRules G-6：境外法域地址规则——站名/站点泛化、
+// 区县级地名泛化到市级、残留地名形态黄标（案号区段先屏蔽防误伤）。
+func TestRedactOverseasRules(t *testing.T) {
+	r := New(nil)
+	r.EnableOverseasRules()
+	res := r.RedactText("在布鲁克林国王县家庭法院起诉；案发于 Fort Hamilton Parkway 站站台；送医 Maimonides Medical Center。")
+	if strings.Contains(res.Text, "布鲁克林") || strings.Contains(res.Text, "国王县") ||
+		strings.Contains(res.Text, "Fort Hamilton Parkway") {
+		t.Errorf("境外地址应泛化: %s", res.Text)
+	}
+	if !strings.Contains(res.Text, "纽约市") || !strings.Contains(res.Text, "[站名已泛化]") {
+		t.Errorf("泛化到市级/站名占位缺失: %s", res.Text)
+	}
+	rules := map[string]bool{}
+	for _, a := range res.Actions {
+		rules[a.RuleID] = true
+	}
+	if !rules["OVERSEAS_STATION_GENERALIZE"] || !rules["OVERSEAS_DISTRICT_GENERALIZE"] || !rules["ADDRESS_OVERSEAS_UNFLAGGED"] {
+		t.Errorf("境外规则审计缺失（Maimonides Medical Center 应黄标不静默放行）: %+v", res.Actions)
+	}
+	// 案号区段不误黄标：Index No. 案卷号屏蔽后不触发 flag。
+	res2 := r.RedactText("Index No. 302532/2024 已立案。")
+	for _, a := range res2.Actions {
+		if a.RuleID == "ADDRESS_OVERSEAS_UNFLAGGED" {
+			t.Errorf("案号区段不应黄标: %+v", res2.Actions)
+		}
+	}
+}
+
+// TestRedactNameLongestFirstWordBoundary G-7：按出现位置最长优先 +
+// 词边界一次扫描——杜绝「Craig S. Walker」套嵌「Walker」错替与
+// 短名嵌长名误伤。
+func TestRedactNameLongestFirstWordBoundary(t *testing.T) {
+	r := New([]string{"Walker", "Craig S. Walker", "Anna", "Anna Karenina"})
+	text := "法官 Craig S. Walker 与书记 Walker、Anna Karenina 分别签名；证人 Anna 另行作证。"
+	res := r.RedactText(text)
+	// 套嵌杜绝：登记顺序最短在前也不产生 token 套嵌错替。
+	if strings.Contains(res.Text, "S. PERSON_") {
+		t.Errorf("token 套嵌错替未杜绝: %s", res.Text)
+	}
+	// 一致替换计数：每名各 1 处、各用各的 token（New 登记顺序发号：
+	// Walker=001、Craig S. Walker=002、Anna=003、Anna Karenina=004）。
+	if strings.Count(res.Text, "PERSON_001") != 1 || strings.Count(res.Text, "PERSON_002") != 1 ||
+		strings.Count(res.Text, "PERSON_003") != 1 || strings.Count(res.Text, "PERSON_004") != 1 {
+		t.Errorf("一致替换计数错误: %s", res.Text)
+	}
+	// 长名优先：Anna Karenina 整体替换，不残留 "PERSON_003 na Karenina" 形态。
+	if strings.Contains(res.Text, "PERSON_003 na") {
+		t.Errorf("最长优先失效: %s", res.Text)
+	}
+	// 词边界：短名不得嵌进更长 ASCII 词（本例 Anna 恰为 Anna Karenina 前缀，
+	// 若词边界/最长优先失效会看到 003/004 混用）。
+	if !strings.Contains(res.Text, "PERSON_004 分别") || !strings.Contains(res.Text, "PERSON_003 另行") {
+		t.Errorf("词边界+最长优先生效位置错误: %s", res.Text)
+	}
+}

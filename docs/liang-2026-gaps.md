@@ -73,6 +73,13 @@
 
 ### G-4 媒体多源事实的溯源结构：网页无页码，引用形态缺位
 
+> **✅ 已修（2026-12-10）**：`Citation` 增可选 `URL`/`FetchedAt`/`SHA256`，
+> `Valid()` 改「页码片段」与「URL+哈希」满足其一；`verify.Locate` 对网页来源改
+> 快照哈希校验（`SnapshotHash`）；`ingest.WebSnapshot` 网页接入三件留痕；
+> `browserassist` 结构化引用落地；梁案 6 份媒体卷宗按新形态重接（真 URL+抓取
+> 时间+台账快照哈希，PageNum 置 0 不再假页码代位），台账 sha256 复跑纪律生效。
+
+
 - 本案表现：`Citation` 强制 卷宗+页码+片段 三件套（`Valid()` 要求
   PageNum≥1）。7 个媒体来源只能把正文摘录当「单页卷宗文本」接入、假页
   码 1 代位——能跑通定位，但溯源语义失真（网页没有「第 1 页」），且来源
@@ -86,6 +93,13 @@
 
 ### G-5 境外法域法条检索：诚实但无出路
 
+> **✅ 已修（2026-12-10）**：`neutral.LawSourceMissing` 报错按法域分型
+> （境外法域/法条源未配置 vs 境内法条源没装），两种情形都指向类案检索出路；
+> 法域判定 `App.overseasJurisdiction`（案由含「境外」或案号命中境外案式）；
+> 中期方案（OpenLaw 境外法条层/法域标注字段）记录于
+> `docs/openlaw-integration.md` 第 8 节，OpenLaw 侧本次不动。
+
+
 - 本案表现：`SearchLaw("second degree murder")` 未配置法条源 → fail-closed
   报「法条源未配置」——行为诚实，但纽约州法（Penal Law 二级谋杀、少年
   法庭法）永远只能报错，用户得不到「法域不支持」与「法条源没装」的区分。
@@ -97,6 +111,13 @@
 
 ### G-6 境外地址与站名不参与脱敏
 
+> **✅ 已修（2026-12-10）**：`Redactor.EnableOverseasRules()` 按案件法域启用
+> 境外地址规则——站名/站点形态泛化到市级占位、区县级地名经最小地名表泛化到
+> 市级（布鲁克林/国王县→纽约市）；识别不了的残留地名形态黄标 action，
+> `ExportReport` 据此黄标「该字段未脱敏」不静默放行；`tests/compliance` 补
+> 境外样例（布鲁克林 / Fort Hamilton Parkway 命中）。
+
+
 - 本案表现：`reAddress`/`reAddressDetail` 只认 市/区/县/路/街/村 等中文
   行政区划字面——「布鲁克林」「Fort Hamilton Parkway 站」整段漏网，
   既不被泛化也没有「未脱敏」标注；测试如实断言了现状。
@@ -106,6 +127,11 @@
 - 落点：`core/redact/redact.go`、`tests/compliance` 补境外样例。
 
 ### G-7 英文姓名一致替换缺词边界与最长优先
+
+> **✅ 已修（2026-12-10）**：`replaceNames` 按出现位置最长优先 + 词边界
+> （英文名两侧非 ASCII 字母紧邻即不算词内；中文姓名按子串）一次扫描完成
+> 一致替换，杜绝 token 套嵌错替；`redact_test` 补长短名套嵌与词边界用例。
+
 
 - 本案表现：本案 4 个姓名（含 Naizaya Gaddist 等英文全名）替换正常，
   但 `RedactText` 对姓名用 `strings.ReplaceAll` 无词边界——短姓名/姓氏

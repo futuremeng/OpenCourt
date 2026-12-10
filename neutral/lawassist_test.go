@@ -3,6 +3,7 @@ package neutral
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/futuremeng/OpenCourt/plugins"
@@ -152,5 +153,24 @@ func TestSearchLawGuards(t *testing.T) {
 	}, "违约金", 0)
 	if err != nil || len(hits) != 1 {
 		t.Fatalf("检索失败: %v %+v", err, hits)
+	}
+}
+
+// G-5（梁杰财案推演暴露）：法条源未配置的报错分型——境外法域与境内
+// 「法条源没装」可区分，两种情形都指向类案检索出路；法条源已启用时
+// 境外案件照常检索（分型文案不拦检索能力）。
+func TestLawSourceMissingTyping(t *testing.T) {
+	ctx := context.Background()
+	_, err := SearchLawForCase(ctx, nil, "second degree murder", 10, true)
+	if err == nil || !strings.Contains(err.Error(), "境外") || !strings.Contains(err.Error(), "类案检索") {
+		t.Errorf("境外法域分型报错必须可区分并指向出路: %v", err)
+	}
+	_, err = SearchLawForCase(ctx, nil, "违约金", 10, false)
+	if err == nil || !strings.Contains(err.Error(), "法条源未配置") || !strings.Contains(err.Error(), "类案检索") {
+		t.Errorf("境内分型报错必须指向出路: %v", err)
+	}
+	hits, err := SearchLawForCase(ctx, &fakeLawSource{hits: []plugins.LawHit{{}}}, "second degree murder", 10, true)
+	if err != nil || len(hits) != 1 {
+		t.Errorf("法条源已启用时境外案件照常检索: %v %+v", err, hits)
 	}
 }

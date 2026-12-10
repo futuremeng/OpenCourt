@@ -160,3 +160,24 @@ cd OpenCourt && go build ./... && go test ./plugins/ -run OpenLaw
    数据照常展示，**不出现「引用错误」结论**。
 5. 未配置 `data_dir` → 法条面板显示「未配置法条源」，其余功能正常，无崩溃。
 
+
+## 8. 境外法条层（中期方案，G-5 已修报错分型的下一步）
+
+梁杰财案推演暴露（docs/liang-2026-gaps.md G-5）：纽约州法（Penal Law 二级
+谋杀、少年法庭法）在 OpenLaw 数据包无对应层时永远只能报「法条源未配置」，
+用户得不到「法域不支持」与「法条源没装」的区分。
+
+**短期（已落地）**：`neutral.LawSourceMissing` 报错按法域分型——境外法域
+（案由含「境外」或案号命中 Index/Docket 案卷号，`App.overseasJurisdiction`
+判定）与境内「法条源没装」两种文案可区分，且都指向类案检索出路。行为诚实，
+不静默冒充空结果。
+
+**中期（OpenLaw 侧，本次不动 OpenLaw 代码）**：
+- OpenLaw 数据包增设**境外法条层**（或在既有层上增**法域标注字段**），
+  覆盖纽约州法等普通法法域的成文法部分；检索/核验接口不变
+  （`SearchLaw`/`CheckCitation` 同一契约，法域只是数据维度）。
+- 境外法条命中后按 `law_refs` 留痕，**Status 不冒充 EFFECTIVE** 的同款
+  纪律：普通法法条的效力状态由 OpenLaw 原样透传，OpenCourt 不自行推导；
+  `confirm_status` 的 pending 橙标、核验码透传（OK / OL-1001..）语义不变。
+- 层装上后 `SearchLawForCase` 的境外分型文案自动不拦检索能力（分型只作用
+  于「法条源未配置」这一种情形）。

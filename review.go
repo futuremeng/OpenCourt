@@ -70,12 +70,23 @@ func (a *App) ExportReport(redacted bool, confirmRaw bool, names []string) (Expo
 		// 顺序纪律：先试脱敏计数 → 把复查说明并入审校 → 重渲染 → 对最终
 		// 全文（含说明）再脱敏——报告必带脱敏复查说明，且说明本身也过脱敏。
 		r := redact.New(names)
+		if a.overseasJurisdiction() {
+			r.EnableOverseasRules()
+		}
 		probe := r.RedactText(neutral.RenderMarkdown(in))
 		note := fmt.Sprintf("脱敏复查：%d 处已替换", len(probe.Actions))
 		if len(probe.Actions) == 0 {
 			note = "脱敏复查未发现命中——请确认脱敏名单完整"
 		}
 		in.Review.AddRedactionIssue(neutral.LevelWarn, note)
+		// 境外地址残留黄标（G-6）：识别不了的法域地址不静默放行——
+		// 导出报告如实黄标「该字段未脱敏」。
+		for _, act := range probe.Actions {
+			if act.RuleID == "ADDRESS_OVERSEAS_UNFLAGGED" {
+				in.Review.AddRedactionIssue(neutral.LevelWarn, "境外地址未脱敏：检出疑似地名/站名形态但未命中法域规则——该字段未脱敏，请人工复核")
+				break
+			}
+		}
 		res := r.RedactText(neutral.RenderMarkdown(in))
 		for _, act := range res.Actions {
 			_ = a.auditLog.Log(a.profile.Role, "REDACT", act.RuleID, act.Strategy)

@@ -5,6 +5,27 @@
 ## Unreleased
 
 ### 变更
+- **梁杰财案推演 P1 四缺口修复（docs/liang-2026-gaps.md G-4/G-5/G-6/G-7）**：
+  - **G-4 网页来源溯源形态**：`domain.Citation` 增可选 `URL`/`FetchedAt`/
+    `SHA256` 三件，`Valid()` 改「页码片段」与「URL+哈希」满足其一；
+    `verify.Locate` 对网页来源改快照哈希校验（`SnapshotHash`，快照被改动
+    即定位失败）；`ingest.WebSnapshot` 网页接入三件留痕（与 law_refs 的
+    URL+抓取时间+哈希同构）；`browserassist` 结构化引用落地；梁案 6 份
+    媒体卷宗按新形态重接（真 URL+抓取时间+台账快照哈希，PageNum 置 0
+    不再假页码代位），台账 sha256 复跑纪律同 eval manifest 思想生效；
+  - **G-5 境外法条检索报错分型**：`neutral.LawSourceMissing` 把「境外法域/
+    法条源未配置」与境内「法条源没装」分成两种报错并都指向类案检索出路；
+    法域判定 `App.overseasJurisdiction`（案由含「境外」或案号命中境外
+    案式）；法条源已启用时境外案件照常检索；中期方案记录于
+    `docs/openlaw-integration.md` 第 8 节（OpenLaw 侧本次不动）；
+  - **G-6 境外地址脱敏**：`Redactor.EnableOverseasRules()` 按案件法域启用
+    境外规则——站名/站点泛化、区县级地名泛化到市级（最小地名表，布鲁克林/
+    国王县→纽约市），残留地名形态黄标 action，`ExportReport` 据此黄标
+    「该字段未脱敏」不静默放行；未启用时与境内行为完全一致零回归；
+    `tests/compliance` 补境外样例（布鲁克林/Fort Hamilton Parkway 命中）；
+  - **G-7 英文姓名词边界**：`replaceNames` 按出现位置最长优先 + 词边界
+    （英文名两侧 ASCII 字母紧邻即不算词内）一次扫描完成一致替换，杜绝
+    token 套嵌错替；`redact_test` 补长短名套嵌用例。
 - **梁杰财案推演 P0 三缺口修复（docs/liang-2026-gaps.md G-1/G-2/G-3）**：
   - **G-1 冲突并列标注门禁**：`core/gate/gate.go` 新增违规类
     `CONFLICT_UNMARKED`——引用「存在冲突」（CONFLICTED）事实时，输出必须

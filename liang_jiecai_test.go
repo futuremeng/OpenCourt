@@ -25,9 +25,11 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/futuremeng/OpenCourt/core/domain"
 	"github.com/futuremeng/OpenCourt/core/statemachine"
+	"github.com/futuremeng/OpenCourt/core/verify"
 	"github.com/futuremeng/OpenCourt/plugins"
 	"github.com/futuremeng/OpenCourt/profiles"
 )
@@ -51,14 +53,16 @@ type liangFixture struct {
 		CaseType string `json:"case_type"`
 		Stage    string `json:"stage"`
 	} `json:"case"`
-	Sources []struct {
+	FetchedAt string `json:"fetched_at"`
+	Sources   []struct {
 		Key   string `json:"key"`
 		Title string `json:"title"`
 		URL   string `json:"url"`
 		File  string `json:"file"`
 	} `json:"sources"`
 	Documents map[string]struct {
-		Pages map[int]string `json:"pages"`
+		Pages  map[int]string `json:"pages"`
+		SHA256 string         `json:"sha256"`
 	} `json:"documents"`
 	Facts []liangFact `json:"facts"`
 }
@@ -92,6 +96,8 @@ func (m *liangStubModel) Embed(context.Context, string) ([]float64, error) {
 
 // setupLiangCase 建案 + 接入 6 份媒体卷宗 + 按台账入库 14 条事实。
 // 返回 fixture ID → 真实 FactID 的映射。
+// 网页来源按 G-4 新形态接入：真 URL + 抓取时间 + 快照哈希（不再假页码
+// 代位）——台账快照哈希逐份校验（复跑纪律：文本改动即发现）。
 func setupLiangCase(t *testing.T) (*App, liangFixture, map[string]string) {
 	t.Helper()
 	fx := loadLiangFixture(t)
@@ -110,13 +116,30 @@ func setupLiangCase(t *testing.T) (*App, liangFixture, map[string]string) {
 	if c.CaseID == "" || c.CaseType != fx.Case.CaseType {
 		t.Fatalf("建案信息不符: %+v", c)
 	}
+	fetchedAt, err := time.Parse(time.RFC3339, fx.FetchedAt)
+	if err != nil {
+		t.Fatalf("台账抓取时间解析失败: %v", err)
+	}
 
-	// 媒体来源接入本案（网页无页码——按单页卷宗文本代位，缺口见清单）。
+	// 媒体来源接入本案（网页来源：快照哈希入台账，接入即校验）。
+	snapSHA := map[string]string{}
 	docSeq := 0
 	for file, doc := range fx.Documents {
 		docSeq++
+		dt := &verify.DocumentText{File: file, Pages: doc.Pages}
+		if got := verify.SnapshotHash(dt); got != doc.SHA256 {
+			t.Fatalf("台账快照哈希不符（复跑纪律：%s 文本已被改动？）: %s != %s", file, got, doc.SHA256)
+		}
 		if err := a.scope().SaveDocument(fmt.Sprintf("DOC-LC-%02d", docSeq), file, doc.Pages); err != nil {
 			t.Fatalf("接入卷宗 %s 失败: %v", file, err)
+		}
+		snapSHA[file] = doc.SHA256
+	}
+	// 来源文件 → URL（sources[].file 与 documents 键一致；百度百科无接入文件）。
+	urlByFile := map[string]string{}
+	for _, s := range fx.Sources {
+		if s.File != "" {
+			urlByFile[s.File] = s.URL
 		}
 	}
 
@@ -137,7 +160,12 @@ func setupLiangCase(t *testing.T) (*App, liangFixture, map[string]string) {
 				fact.State = domain.StateOpponentClaim
 			}
 			if f.Snippet != "" {
-				fact.Citation = &domain.Citation{SourceFile: f.SourceFile, PageNum: f.Page, Snippet: f.Snippet}
+				// 网页来源 G-4 新形态：URL + 抓取时间 + 快照哈希三件，
+				// 不再假页码代位（PageNum 置 0 = 无页码语义）；片段保留做内容校验。
+				fact.Citation = &domain.Citation{
+					SourceFile: f.SourceFile, Snippet: f.Snippet,
+					URL: urlByFile[f.SourceFile], FetchedAt: fetchedAt, SHA256: snapSHA[f.SourceFile],
+				}
 			}
 			if err := a.scope().CreateFact(fact); err != nil {
 				t.Fatalf("入库事实 %s 失败: %v", f.ID, err)
@@ -435,10 +463,20 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 func TestLiangJiecaiCaseSpecifics(t *testing.T) {
 	a, fx, _ := setupLiangCase(t)
 
-	// 境外法域（纽约州法）：法条源未配置 → 显式报错带出路，不静默冒充空结果。
+	// 境外法域（纽约州法）：法条源未配置 → 报错按法域分型（G-5 已修）：
+	// 「境外法域/法条源未配置」+ 类案检索出路，与境内「法条源没装」可区分。
 	if _, err := a.SearchLaw("second degree murder", 10); err == nil ||
-		!strings.Contains(err.Error(), "法条源未配置") {
-		t.Errorf("境外法条检索必须 fail-closed 显式报错: %v", err)
+		!strings.Contains(err.Error(), "法条源未配置") ||
+		!strings.Contains(err.Error(), "境外") ||
+		!strings.Contains(err.Error(), "类案检索") {
+		t.Errorf("境外法条检索必须按法域分型 fail-closed 报错并指向出路: %v", err)
+	}
+	// G-4 已修：网页来源按新形态接入——引用挂 URL + 抓取时间 + 快照哈希，
+	// 不再假页码代位（PageNum 0 = 无页码语义）。
+	lc01, err := a.scope().GetFact("FACT-LC-01")
+	if err != nil || lc01.Citation == nil || lc01.Citation.URL == "" ||
+		lc01.Citation.SHA256 == "" || lc01.Citation.FetchedAt.IsZero() || lc01.Citation.PageNum != 0 {
+		t.Errorf("网页来源引用应为 URL+哈希新形态: %+v %v", lc01.Citation, err)
 	}
 	// 境外案由无要件库：fail-closed，绝不回退模型生成要件。
 	if _, err := a.RunElementMatchByCaseType(fx.Case.CaseType); err == nil ||
@@ -486,10 +524,12 @@ func TestLiangJiecaiCaseSpecifics(t *testing.T) {
 	if restore["NAME_REPLACE"] != "replace" {
 		t.Errorf("姓名替换应有可逆审计: %+v", res.Actions)
 	}
-	// 境外地址与站名不被泛化（reAddress/reAddressDetail 只认中文行政区划
-	// 字面——「布鲁克林」「Parkway」整段漏网，缺口 G-5 如实记录）。
-	if !strings.Contains(res.Text, "布鲁克林") || !strings.Contains(res.Text, "Fort Hamilton Parkway") {
-		t.Errorf("境外地址/站名当前不脱敏也不泛化（G-5）: %s", res.Text)
+	// 境外地址与站名按法域泛化（G-6 已修，原判「只认中文行政区划字面
+	// 整段漏网」）：站名/站点 → [站名已泛化]，布鲁克林（区县级）→
+	// 纽约市（市级，泛化到市级）。
+	if !strings.Contains(res.Text, "[站名已泛化]") || !strings.Contains(res.Text, "纽约市") ||
+		strings.Contains(res.Text, "布鲁克林") || strings.Contains(res.Text, "Fort Hamilton Parkway") {
+		t.Errorf("境外地址/站名应按法域泛化: %s", res.Text)
 	}
 	// 案号保留规则多法域正则（G-2）：本案无案号，也不触发保留审计；
 	// 识别不到不造审计，如实缺省。

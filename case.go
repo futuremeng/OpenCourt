@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/futuremeng/OpenCourt/core/domain"
+	"github.com/futuremeng/OpenCourt/core/redact"
 )
 
 // statePath 应用状态文件（当前案件 + 用户选择的语料目录，重启恢复）。
@@ -102,6 +103,17 @@ func (a *App) CreateCase(title, caseType, stage, caseNo string) (domain.Case, er
 // ListCases 列出全部案件（创建时间倒序）。
 func (a *App) ListCases() ([]domain.Case, error) {
 	return a.store.ListCases()
+}
+
+// overseasJurisdiction 判定当前案件是否境外法域（G-5 报错分型 / G-6 境外
+// 地址规则共用的诚实判定）：案由含「境外」或案号命中境外案式（Index/
+// Docket 案卷号）。查不到/判不了 → 按境内缺省（宁缺毋滥，不猜）。
+func (a *App) overseasJurisdiction() bool {
+	c, err := a.store.GetCase(a.caseID())
+	if err != nil {
+		return false
+	}
+	return strings.Contains(c.CaseType, "境外") || redact.IsForeignCaseNo(c.CaseNo)
 }
 
 // SwitchCase 切换当前案件（不存在的案件报错；审计 CASE_SWITCH；

@@ -26,17 +26,29 @@ const (
 
 // Citation 引用溯源（开发文档 6.5）：每条结论必须挂到具体证据编号、卷宗页码、
 // 原文片段、法条版本。无法定位到页码与原文片段的引用视为无效。
+// 网页来源形态（G-4，梁杰财案推演暴露）：网页没有「第 1 页」，假页码
+// 代位会扭曲溯源语义——改挂 URL + 抓取时间 + 快照哈希三件（与 law_refs
+// 的 URL+抓取时间+哈希同构）；Valid() 两条溯源路径满足其一即可。
 type Citation struct {
-	SourceFile  string // 来源文件（卷宗）
-	PageNum     int    // 页码（>=1 才有效）
-	Snippet     string // 原文片段
-	LawVersion  string // 关联法条版本（可空）
-	LawRepealed bool   // 关联法条是否已废止
+	SourceFile  string    // 来源文件（卷宗；网页来源为接入本案的快照文本代位卷宗）
+	PageNum     int       // 页码（>=1 才有效；网页来源无页码语义，置 0）
+	Snippet     string    // 原文片段
+	URL         string    // 网页来源 URL（G-4，可空=非网页来源）
+	FetchedAt   time.Time // 网页抓取时间（网页来源必填，审计与回查用）
+	SHA256      string    // 网页快照哈希（复跑纪律：文本被改动即校验失败，同 eval manifest sha256 思想）
+	LawVersion  string    // 关联法条版本（可空）
+	LawRepealed bool      // 关联法条是否已废止
 }
 
-// Valid 报告引用是否满足最低溯源要求（有页码且有原文片段）。
+// Valid 报告引用是否满足最低溯源要求，两条路径满足其一：
+//  1. 页码路径：来源文件 + 页码(>=1) + 原文片段；
+//  2. 网页路径（G-4）：来源文件 + URL + 快照哈希（定位走 verify.Locate
+//     哈希校验，网页快照不再假页码代位）。
 func (c Citation) Valid() bool {
-	return c.SourceFile != "" && c.PageNum >= 1 && c.Snippet != ""
+	if c.SourceFile != "" && c.PageNum >= 1 && c.Snippet != "" {
+		return true
+	}
+	return c.SourceFile != "" && c.URL != "" && c.SHA256 != ""
 }
 
 // Fact 事实表（开发文档 6.1）。

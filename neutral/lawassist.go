@@ -21,7 +21,7 @@ import (
 // 绝不静默返回空列表冒充「语料里没有」。
 func SearchLaw(ctx context.Context, src plugins.LawSourcePlugin, query string, topK int) ([]plugins.LawHit, error) {
 	if src == nil {
-		return nil, fmt.Errorf("法条源未配置（profile: openlaw.data_dir）：无法检索法条；框架不内置任何法条数据")
+		return nil, LawSourceMissing(false)
 	}
 	if strings.TrimSpace(query) == "" {
 		return nil, fmt.Errorf("检索词不能为空")
@@ -30,6 +30,28 @@ func SearchLaw(ctx context.Context, src plugins.LawSourcePlugin, query string, t
 		topK = 10
 	}
 	return src.SearchLaw(ctx, query, topK)
+}
+
+// LawSourceMissing 法条源未配置的报错分型（G-5，梁杰财案推演暴露：
+// 境外案永远只能报同一句「法条源未配置」，用户得不到「法域不支持」与
+// 「法条源没装」的区分）——两种情形都指向类案检索出路，不静默。
+func LawSourceMissing(overseasJurisdiction bool) error {
+	if overseasJurisdiction {
+		return fmt.Errorf("法条源未配置且本系统法条库暂无境外法条层（OpenLaw 数据包中期方案见 docs/openlaw-integration.md 第 8 节）：" +
+			"境外法域（如纽约州法）暂无法条检索——行为诚实、不冒充空结果；出路：类案检索（按案由/事实检索类案要旨）")
+	}
+	return fmt.Errorf("法条源未配置（profile: openlaw.data_dir）：无法检索法条；框架不内置任何法条数据" +
+		"——出路：类案检索（按案由/事实检索类案要旨），或加载法条数据包后重试")
+}
+
+// SearchLawForCase 带法域上下文的法条检索（G-5 分型入口）：境外法域
+// 案件 + 法条源未配置 → 报「境外法域/法条源未配置」分型文案；法条源
+// 已配置则照常检索（境外法条层装上即生效，文案不拦检索能力）。
+func SearchLawForCase(ctx context.Context, src plugins.LawSourcePlugin, query string, topK int, overseasJurisdiction bool) ([]plugins.LawHit, error) {
+	if src == nil {
+		return nil, LawSourceMissing(overseasJurisdiction)
+	}
+	return SearchLaw(ctx, src, query, topK)
 }
 
 // LawCitationDraft 从文书文本确定性抽取的法条引用草稿（核验前状态）。
