@@ -1,8 +1,12 @@
 // Package verify 实现引用校验（开发文档 4.5、7.4）：
-// 每条结论必须挂载卷宗页码和原文片段；若无法在源文档对应页定位，直接拒绝。
+// 每条结论必须挂载卷宗页码和原文片段（网页来源则挂 URL+快照哈希，G-4）；
+// 若无法在源文档对应页定位，直接拒绝。
 package verify
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"sort"
 	"strings"
 
 	"github.com/futuremeng/OpenCourt/core/domain"
@@ -45,11 +49,55 @@ func Locate(c domain.Citation, docs map[string]*DocumentText) bool {
 	if !ok {
 		return false
 	}
+	// 网页来源（G-4）：无页码语义——溯源凭据换成快照哈希校验，
+	// 台账固定快照、文本被改动即校验失败（复跑纪律同 eval manifest
+	// sha256 思想）；片段若携带则仍在全文内做内容定位。
+	if c.URL != "" && c.SHA256 != "" {
+		if !strings.EqualFold(strings.TrimSpace(c.SHA256), SnapshotHash(doc)) {
+			return false
+		}
+		if c.Snippet != "" {
+			hay := normalize(documentText(doc))
+			if !strings.Contains(hay, normalize(c.Snippet)) {
+				return false
+			}
+		}
+		return true
+	}
 	pageText, ok := doc.Pages[c.PageNum]
 	if !ok {
 		return false
 	}
 	return strings.Contains(normalize(pageText), normalize(c.Snippet))
+}
+
+// SnapshotTextHash 文本快照哈希（G-4）：规范化（去空白差异）后的 sha256。
+// 网页接入留痕与台账复跑校验共用同一口径。
+func SnapshotTextHash(text string) string {
+	sum := sha256.Sum256([]byte(normalize(text)))
+	return hex.EncodeToString(sum[:])
+}
+
+// SnapshotHash 文档快照哈希（G-4）：按页码序拼接全文后的 sha256
+// （规范化去空白差异，页边界不敏感）。网页来源的溯源凭据：引用快照
+// 与卷宗快照不符即定位失败，绝不静默放行。
+func SnapshotHash(doc *DocumentText) string {
+	return SnapshotTextHash(documentText(doc))
+}
+
+// documentText 按页码序拼接全文（网页来源片段定位用）。
+func documentText(doc *DocumentText) string {
+	pages := make([]int, 0, len(doc.Pages))
+	for p := range doc.Pages {
+		pages = append(pages, p)
+	}
+	sort.Ints(pages)
+	var sb strings.Builder
+	for _, p := range pages {
+		sb.WriteString(doc.Pages[p])
+		sb.WriteString("\n")
+	}
+	return sb.String()
 }
 
 // normalize 去除空白差异，避免排版导致的定位失败。

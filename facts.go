@@ -238,8 +238,13 @@ func (a *App) CheckOutput(text string) []gate.Violation {
 }
 
 // RedactText 对文本执行强制脱敏，返回脱敏文本与操作审计记录。
+// 境外法域案件（G-6）自动启用境外地址规则（站名/区县级泛化、残留
+// 地名黄标）——法域判定与 SearchLaw 报错分型同源。
 func (a *App) RedactText(text string, names []string) redact.Result {
 	r := redact.New(names)
+	if a.overseasJurisdiction() {
+		r.EnableOverseasRules()
+	}
 	res := r.RedactText(text)
 	for _, act := range res.Actions {
 		_ = a.auditLog.Log(a.profile.Role, "REDACT", act.RuleID, act.Strategy)

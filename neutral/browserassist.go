@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/futuremeng/OpenCourt/core/domain"
+	"github.com/futuremeng/OpenCourt/core/ingest"
 	"github.com/futuremeng/OpenCourt/core/redact"
 	"github.com/futuremeng/OpenCourt/core/statemachine"
 	"github.com/futuremeng/OpenCourt/plugins"
@@ -53,15 +54,19 @@ func RunResearch(ctx context.Context, plugin plugins.BrowserPlugin, names []stri
 		source = page.URL
 	}
 	snippet := excerpt(redRes.Text, 500)
+	// 网页来源坐标（G-4 结构化形态）：URL + 抓取时间 + 快照哈希三件
+	// 挂 Citation 字段（不再把坐标塞进 SourceFile 伪文件名 + 假页码 1）。
+	snap := ingest.NewWebSnapshot(source, content.FetchedAt, content.Markdown)
 	f := domain.Fact{
 		FactID:      newFactID(),
 		Description: excerpt(redRes.Text, 200),
-		// 联网源坐标：URL + 抓取时间 + 快照哈希（审计与回查用）。
 		Citation: &domain.Citation{
 			SourceFile: fmt.Sprintf("web:%s@%s#%s", source,
 				content.FetchedAt.UTC().Format(time.RFC3339), content.ContentSHA),
-			PageNum: 1,
-			Snippet: snippet,
+			Snippet:   snippet,
+			URL:       snap.URL,
+			FetchedAt: snap.FetchedAt,
+			SHA256:    snap.SHA256,
 		},
 		Visibility: domain.VisBoth,
 		UpdatedAt:  time.Now().UTC(),

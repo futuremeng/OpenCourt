@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"regexp"
+	"slices"
+	"sort"
 	"strings"
 	"time"
 )
@@ -46,12 +48,25 @@ var (
 	// 地址泛化：截取到首个 市/区/县 为止。
 	reAddress = regexp.MustCompile(`([\p{Han}]{2,12}?(?:市|区|县))[\p{Han}0-9a-zA-Z\-—_（）()]{0,40}`)
 	// 案号保留（多法域正则，G-2）：中式案式「（2024）京01民初1号」与
-	// 纽约式案卷号「Index No. 302532/2024」「Docket No. …」等照录不脉敏。
+	// 纽约式案卷号「Index No. 302532/2024」「Docket No. …」等照录不脱敏。
 	// 识别不到不造审计——「无案号」如实缺省，不虚构占位案式。
-	reCaseNo = regexp.MustCompile(
-		`(?:（\d{4}）|\(\d{4}\)|〔\d{4}〕)[0-9A-Za-z\p{Han}]{1,24}号` +
-			`|(?i:[Ii]ndex\s+[Nn]o\.?\s*\d{1,9}[/0-9A-Za-z\-]{0,12})` +
+	reCaseNoCN = regexp.MustCompile(`(?:（\d{4}）|\(\d{4}\)|〔\d{4}〕)[0-9A-Za-z\p{Han}]{1,24}号`)
+	// 境外案式（纽约式案卷号）：App 据此判定境外法域（G-5 报错分型 /
+	// G-6 境外地址规则共用）。
+	reCaseNoForeign = regexp.MustCompile(
+		`(?i:[Ii]ndex\s+[Nn]o\.?\s*\d{1,9}[/0-9A-Za-z\-]{0,12})` +
 			`|(?i:[Dd]ocket\s+[Nn]o\.?\s*[0-9A-Za-z/\-]{1,20})`)
+	reCaseNo = regexp.MustCompile(reCaseNoCN.String() + `|` + reCaseNoForeign.String())
+
+	// 境外站名/站点形态（G-6）：英文多词专名 + Station/Terminal，或
+	// 任意词后跟「站」（含「站站台」形态整段吞并）——泛化后不再带
+	// 街道级语义。
+	reOverseasStation = regexp.MustCompile(
+		`\b[A-Z][A-Za-z0-9.'-]*(?:\s[A-Z][A-Za-z0-9.'-]*){0,4}\s(?:Station|Terminal)\b` +
+			`|\b[A-Z][A-Za-z0-9.'-]*(?:\s[A-Z][A-Za-z0-9.'-]*){0,4}\s站{1,2}台?`)
+	// 残留境外地名启发式：连续 2+ 个首字母大写、至少 3 字符的词——无规则
+	// 命中时黄标「该字段未脱敏」，不静默放行（案号区段先屏蔽防误伤）。
+	reOverseasCapitalRun = regexp.MustCompile(`[A-Z][A-Za-z.'-]{2,}(?:\s[A-Z][A-Za-z.'-]{2,})+`)
 	// 门牌级地址（补漏）：不含 市/区/县 前缀的「××路88号院3号楼」「××村7组」
 	// 形态——reAddress 匹配不到，此前会整段漏网。保留到路/街/村级，其后全抹。
 	// 第二组字符集刻意只含门牌/楼栋用字与数字，不含「路/线/和/平」等，
@@ -59,12 +74,33 @@ var (
 	reAddressDetail = regexp.MustCompile(`([\p{Han}]{1,12}?(?:大道|路|街|道|巷|里|村|屯|寨))([0-9A-Za-z\-—（）()号楼单元室栋幢院组层弄排期甲乙丙丁东南西北]{1,30})`)
 )
 
+// overseasCityOf 区/县级 → 市级映射（G-6 泛化到市级）：最小地名表，随
+// 法域需要扩充——识别不了的区不猜，退到 capital-run 黄标如实上浮。
+var overseasCityOf = map[string]string{
+	"布鲁克林": "纽约市", "曼哈顿": "纽约市", "皇后区": "纽约市",
+	"布朗克斯": "纽约市", "史泰登岛": "纽约市", "国王县": "纽约市", "金斯县": "纽约市",
+}
+
+// IsForeignCaseNo 报告案号是否命中境外案式（现覆盖纽约式 Index/Docket
+// 案卷号）——App 判定境外法域用（G-5 报错分型 / G-6 境外地址规则）。
+func IsForeignCaseNo(caseNo string) bool {
+	return strings.TrimSpace(caseNo) != "" && reCaseNoForeign.MatchString(caseNo)
+}
+
 // Redactor 脱敏器：names 为本方已知当事人姓名列表，做一致替换。
 type Redactor struct {
-	names   []string
-	restore map[string]string // token -> original
-	counter int
+	names    []string
+	restore  map[string]string // token -> original
+	counter  int
+	overseas bool     // 境外法域地址规则已启用（G-6，EnableOverseasRules 后经案件法域判定）
+	replaced []string // 本次扫描命中的姓名（审计用，按登记顺序）
 }
+
+// EnableOverseasRules 启用境外法域地址规则（G-6）：站名/站点泛化、
+// 区县级地名泛化到市级、残留地名形态黄标。由 App 按当前案件法域
+// （案由含「境外」或案号命中境外案式）判定后调用；未启用则行为与
+// 境内完全一致，零回归。
+func (r *Redactor) EnableOverseasRules() { r.overseas = true }
 
 // New 创建脱敏器。names 中的姓名将按出现顺序替换为 PERSON_001、PERSON_002 …
 func New(names []string) *Redactor {
@@ -87,13 +123,12 @@ func (r *Redactor) RedactText(text string) Result {
 	res := Result{Text: text}
 	now := time.Now()
 
-	// 1. 姓名一致替换（可逆，依赖本地还原表）
-	for _, name := range r.names {
-		if name == "" || !strings.Contains(res.Text, name) {
-			continue
-		}
-		token := r.tokenFor(name)
-		res.Text = strings.ReplaceAll(res.Text, name, token)
+	// 1. 姓名一致替换（可逆，依赖本地还原表）——G-7：按出现位置最长
+	//    优先 + 词边界一次扫描完成（英文名要求两侧紧邻非 ASCII 字母，
+	//    杜绝「Craig S. Walker」套嵌「Walker」错替；中文姓名无词边界
+	//    概念，按子串命中），不再靠登记顺序的调用方自觉。
+	res.Text = r.replaceNames(res.Text)
+	for _, name := range r.replaced {
 		res.Actions = append(res.Actions, Action{
 			RuleID: "NAME_REPLACE", OriginalHash: hash(name),
 			Strategy: "replace", Restorable: true, Timestamp: now,
@@ -152,6 +187,42 @@ func (r *Redactor) RedactText(text string) Result {
 		return "***@" + g[1]
 	})
 
+	// 6.5 境外法域地址规则（G-6，EnableOverseasRules 后启用）：站名/站点
+	// 泛化 → 区县级地名泛化到市级 → 残留地名形态黄标不静默放行。
+	if r.overseas {
+		res.Text = reOverseasStation.ReplaceAllStringFunc(res.Text, func(m string) string {
+			res.Actions = append(res.Actions, Action{
+				RuleID: "OVERSEAS_STATION_GENERALIZE", OriginalHash: hash(m),
+				Strategy: "generalize", Restorable: false, Timestamp: now,
+			})
+			return "[站名已泛化]"
+		})
+		for district, city := range overseasCityOf {
+			n := strings.Count(res.Text, district)
+			if n == 0 {
+				continue
+			}
+			res.Text = strings.ReplaceAll(res.Text, district, city)
+			res.Actions = append(res.Actions, Action{
+				RuleID: "OVERSEAS_DISTRICT_GENERALIZE", OriginalHash: hash(district),
+				Strategy: "generalize", Restorable: false, Timestamp: now,
+			})
+			// 相邻同城 token 去重（「布鲁克林国王县」→ 纽约市）。
+			for strings.Contains(res.Text, city+city) {
+				res.Text = strings.ReplaceAll(res.Text, city+city, city)
+			}
+		}
+		// 残留境外地名启发式：案号区段先屏蔽（防「Index No.」误伤），
+		// 仍命中即黄标 action（导出报告据此黄标「该字段未脱敏」）。
+		probe := reCaseNo.ReplaceAllString(res.Text, "  ")
+		if reOverseasCapitalRun.MatchString(probe) {
+			res.Actions = append(res.Actions, Action{
+				RuleID: "ADDRESS_OVERSEAS_UNFLAGGED", OriginalHash: "",
+				Strategy: "flag", Restorable: false, Timestamp: now,
+			})
+		}
+	}
+
 	// 7. 地址泛化（不可逆）：保留到市/区/县
 	res.Text = reAddress.ReplaceAllStringFunc(res.Text, func(m string) string {
 		g := reAddress.FindStringSubmatch(m)
@@ -196,6 +267,78 @@ func (r *Redactor) tokenFor(name string) string {
 	token := fmt.Sprintf("PERSON_%03d", r.counter)
 	r.restore[token] = name
 	return token
+}
+
+// replaceNames 按出现位置一致替换（G-7）：候选按长度降序，单次扫描
+// 内最长匹配优先；英文名（纯 ASCII）要求两侧紧邻字符不是 ASCII
+// 字母（词边界），中文姓名按子串命中。命中姓名记入 r.replaced（按
+// 登记顺序，供审计一致留痕）。
+func (r *Redactor) replaceNames(text string) string {
+	candidates := make([]string, 0, len(r.names))
+	seen := map[string]bool{}
+	for _, n := range r.names {
+		if n != "" && !seen[n] {
+			seen[n] = true
+			candidates = append(candidates, n)
+		}
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		return len([]rune(candidates[i])) > len([]rune(candidates[j]))
+	})
+	ascii := map[string]bool{}
+	for _, n := range candidates {
+		isASCII := true
+		for _, rr := range n {
+			if rr > 127 {
+				isASCII = false
+				break
+			}
+		}
+		ascii[n] = isASCII
+	}
+	runes := []rune(text)
+	var b strings.Builder
+	hitSet := map[string]bool{}
+	i := 0
+	for i < len(runes) {
+		hit := ""
+		for _, n := range candidates {
+			nr := []rune(n)
+			if i+len(nr) > len(runes) || !slices.Equal(runes[i:i+len(nr)], nr) {
+				continue
+			}
+			if ascii[n] {
+				// 词边界只卡 ASCII 字母紧邻——中文/空格紧邻不算越界。
+				if i > 0 && isASCIILetter(runes[i-1]) {
+					continue
+				}
+				if i+len(nr) < len(runes) && isASCIILetter(runes[i+len(nr)]) {
+					continue
+				}
+			}
+			hit = n
+			break
+		}
+		if hit != "" {
+			b.WriteString(r.tokenFor(hit))
+			hitSet[hit] = true
+			i += len([]rune(hit))
+			continue
+		}
+		b.WriteRune(runes[i])
+		i++
+	}
+	r.replaced = nil
+	for _, n := range r.names {
+		if hitSet[n] {
+			r.replaced = append(r.replaced, n)
+		}
+	}
+	return b.String()
+}
+
+func isASCIILetter(r rune) bool {
+	return (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z')
 }
 
 // RestoreTable 导出本地还原表（仅授权场景使用）。

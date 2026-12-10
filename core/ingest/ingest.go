@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/futuremeng/OpenCourt/core/verify"
 )
@@ -104,4 +105,21 @@ func (t *TextParser) Parse(path string) (*verify.DocumentText, error) {
 		pages[i+1] = part
 	}
 	return &verify.DocumentText{File: path, Pages: pages}, nil
+}
+
+// —— 网页来源接入留痕（G-4，梁杰财案推演暴露）——
+
+// WebSnapshot 网页来源快照三件：URL + 抓取时间 + 快照哈希。与 law_refs /
+// case_refs 的 URL+抓取时间+哈希同构——接入方据此构造 domain.Citation
+// （网页来源不再以假页码 1 代位），哈希口径与 verify 定位校验一致
+// （复跑纪律同 eval manifest sha256 思想：文本被改动即校验失败）。
+type WebSnapshot struct {
+	URL       string
+	FetchedAt time.Time
+	SHA256    string
+}
+
+// NewWebSnapshot 从抓取正文一次算齐快照三件（UTC 归一抓取时间）。
+func NewWebSnapshot(url string, fetchedAt time.Time, text string) WebSnapshot {
+	return WebSnapshot{URL: url, FetchedAt: fetchedAt.UTC(), SHA256: verify.SnapshotTextHash(text)}
 }

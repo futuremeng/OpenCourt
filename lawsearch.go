@@ -13,12 +13,15 @@ import (
 	"github.com/futuremeng/OpenCourt/plugins"
 )
 
-// SearchLaw 法条关键词检索。法条源未配置显式报错（不静默冒充空结果）。
+// SearchLaw 法条关键词检索。法条源未配置显式报错（不静默冒充空结果）；
+// 报错按法域分型（G-5）：境外法域报「境外法域/法条源未配置」并指向
+// 类案检索出路，与境内「法条源没装」可区分。
 func (a *App) SearchLaw(query string, topK int) ([]plugins.LawHit, error) {
 	var hits []plugins.LawHit
+	overseas := a.overseasJurisdiction()
 	err := a.withLaw(func(src plugins.LawSourcePlugin) error {
 		var err error
-		hits, err = neutral.SearchLaw(context.Background(), src, query, topK)
+		hits, err = neutral.SearchLawForCase(context.Background(), src, query, topK, overseas)
 		return err
 	})
 	if err != nil {

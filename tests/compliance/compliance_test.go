@@ -573,3 +573,24 @@ func TestConflictCitationRequiresParallelMark(t *testing.T) {
 		t.Errorf("并列标注的推演发言应放行: %+v", v)
 	}
 }
+
+// G-6 合规（梁杰财案推演暴露）：境外案样例——布鲁克林（区县级）与
+// Fort Hamilton Parkway 站（站名/站点）必须命中法域规则泛化，残留
+// 地名形态黄标不静默放行。
+func TestOverseasAddressRedaction(t *testing.T) {
+	r := redact.New([]string{"梁杰财"})
+	r.EnableOverseasRules()
+	res := r.RedactText("梁杰财在布鲁克林 Fort Hamilton Parkway 站站台遭围殴，送医 Maimonides Medical Center 抢救。")
+	for _, banned := range []string{"梁杰财", "布鲁克林", "Fort Hamilton Parkway"} {
+		if strings.Contains(res.Text, banned) {
+			t.Errorf("境外案「%s」必须命中法域规则: %s", banned, res.Text)
+		}
+	}
+	rules := map[string]bool{}
+	for _, a := range res.Actions {
+		rules[a.RuleID] = true
+	}
+	if !rules["OVERSEAS_DISTRICT_GENERALIZE"] || !rules["OVERSEAS_STATION_GENERALIZE"] || !rules["ADDRESS_OVERSEAS_UNFLAGGED"] {
+		t.Errorf("境外规则审计缺失: %+v", res.Actions)
+	}
+}
