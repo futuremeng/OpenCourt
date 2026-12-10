@@ -9,6 +9,10 @@ go run ./scripts/modelcheck eval -out tests/eval/report-$(date +%F).md
 
 ## 文件
 
+- `report-liang-2026-12-10.md`：真实案件（梁杰财案，境外/无案号/媒体多源）
+  事实推演记录——台账 `tests/fixtures/liang-2026/facts.json`，入口
+  `go test -run TestLiangJiecai`，暴露的产品缺口清单在
+  `docs/liang-2026-gaps.md`。
 - `corpus_manifest.jsonl`（从 `corpus_manifest.example.jsonl` 生成）：评测集清单，
   每行一份文书。**生成方式（正常对接调用，不要求评测专用端点）**：
 
