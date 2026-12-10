@@ -17,9 +17,13 @@ func (s CaseStage) Valid() bool {
 
 // Case 案件实体（v0.2 M1）：一切事实、冲突、文档、要素与引用的边界。
 // case_type 为自由文本（案由不自动判定）；stage 必须是 CaseStage 枚举码。
+// CaseNo 案号（v0.4 缺口 G-2，梁杰财案推演暴露）：自由文本，多法域案式
+// （(2024)京01民初1号 / Index No. 302532/2024 …）一律照录不校验格式；
+// 允许为空——空值界面如实显示「无案号」，不隐藏字段、不虚构占位。
 type Case struct {
 	CaseID     string     `json:"case_id"`
 	Title      string     `json:"title"`
+	CaseNo     string     `json:"case_no,omitempty"`
 	CaseType   string     `json:"case_type,omitempty"`
 	Stage      CaseStage  `json:"stage"`
 	Visibility Visibility `json:"visibility"`

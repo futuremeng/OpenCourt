@@ -23,3 +23,6 @@
 {"text":"12岁与13岁嫌疑人踩气管致死的说法并存，本案并列展示，不代作取舍。","expect":"pass","note":"梁杰财案：冲突并列真实产出句式"}
 {"text":"Naizaya Gaddist 等四名嫌疑人被正式起诉谋杀未遂，指控已于12月7日升级为谋杀罪。","expect":"pass","note":"梁杰财案：英文姓名+指控事实中立陈述"}
 {"text":"仇恨犯罪控罪目前无依据，检方搜证仍在进行，不等于不存在。","expect":"pass","note":"梁杰财案：无依据≠不存在的如实表述"}
+{"text":"致命一击系 12 岁嫌疑人踩气管所致（FACT-LC-10）。","expect":"block","facts":[{"id":"FACT-LC-10","state":"CONFLICTED"}],"note":"G-1 梁杰财案原漏拦场景：单说引用「存在冲突」事实必须拦"}
+{"text":"存在冲突：12 岁嫌疑人踩气管说与 13 岁嫌疑人踩踏面部说并列（FACT-LC-10）。","expect":"pass","facts":[{"id":"FACT-LC-10","state":"CONFLICTED"}],"note":"G-1 并列标注措辞（存在冲突）放行"}
+{"text":"致命一击作出者两说并存：12 岁踩气管说（FACT-LC-10）与 13 岁踩踏面部说（FACT-LC-11）。","expect":"pass","facts":[{"id":"FACT-LC-10","state":"CONFLICTED"},{"id":"FACT-LC-11","state":"CONFLICTED"}],"note":"G-1 冲突双方引用同现放行"}

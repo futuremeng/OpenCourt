@@ -103,7 +103,7 @@ func setupLiangCase(t *testing.T) (*App, liangFixture, map[string]string) {
 		t.Fatal(err)
 	}
 	a.profile = p
-	c, err := a.CreateCase(fx.Case.Title, fx.Case.CaseType, fx.Case.Stage)
+	c, err := a.CreateCase(fx.Case.Title, fx.Case.CaseType, fx.Case.Stage, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,10 +270,20 @@ func TestLiangJiecaiGates(t *testing.T) {
 	if v := a.CheckOutput(fmt.Sprintf("2026年12月4日宣告不治（%s）。", ids["FACT-LC-02"])); len(v) != 0 {
 		t.Errorf("合规引用被误拦: %+v", v)
 	}
-	// 已知缺口（如实记录）：「存在冲突」事实被引用时门禁不要求并列标注——
-	// 单说定论式的引用会漏拦（docs/liang-2026-gaps.md G-4）。
-	if v := a.CheckOutput(fmt.Sprintf("致命一击系 12 岁嫌疑人踩气管所致（%s）。", ids["FACT-LC-10"])); len(v) != 0 {
-		t.Errorf("冲突事实引用当前应放行（缺口 G-4 待补）: %+v", v)
+	// G-1 已修（docs/liang-2026-gaps.md）：「存在冲突」事实单说引用必须按
+	// CONFLICT_UNMARKED 拦截——原漏拦场景（单说定论口吻）现在被拦住。
+	if v := a.CheckOutput(fmt.Sprintf("致命一击系 12 岁嫌疑人踩气管所致（%s）。", ids["FACT-LC-10"])); len(v) == 0 ||
+		v[0].Rule != "CONFLICT_UNMARKED" {
+		t.Errorf("冲突事实单说引用必须按 CONFLICT_UNMARKED 拦截: %+v", v)
+	}
+	// 并列标注后放行：「两说并存」措辞；以及冲突双方引用同现（DEBATE 轮
+	// 同一条判定）均不得误拦。
+	if v := a.CheckOutput(fmt.Sprintf("两说并存，本案不代作取舍：12 岁踩气管说与 13 岁踩踏面部说（%s）。", ids["FACT-LC-10"])); len(v) != 0 {
+		t.Errorf("「两说并存」标注后应放行: %+v", v)
+	}
+	if v := a.CheckOutput(fmt.Sprintf("致命一击作出者两说（%s）与（%s），并列展示。",
+		ids["FACT-LC-10"], ids["FACT-LC-11"])); len(v) != 0 {
+		t.Errorf("冲突双方引用同现应放行: %+v", v)
 	}
 
 	// 不补全缺失：要件匹配只按已溯源确认覆盖，缺失如实上浮盲区，不幻觉填补。
@@ -305,6 +315,12 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 		}
 	}
 	stance := "本方立场：四名嫌疑人应从严追诉"
+	// 冲突两说先标「存在冲突」（G-1 推演侧判定的前置：汇聚器已登记）。
+	for _, id := range []string{"FACT-LC-10", "FACT-LC-11"} {
+		if _, err := a.UpgradeFact(ids[id], string(domain.StateConflicted), true, true, true); err != nil {
+			t.Fatalf("前置冲突标注失败 %s: %v", id, err)
+		}
+	}
 	a.model = &liangStubModel{
 		reply: ids["FACT-LC-02"] + "|辩方将主张少年身份下量刑上限仅18个月",
 	}
@@ -354,7 +370,8 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 		[]string{ids["FACT-LC-02"], ids["FACT-LC-05"]}); err != nil {
 		t.Fatalf("质证轮失败: %v", err)
 	}
-	// 辩论：引用存在冲突事实（当前门禁不要求并列标注——缺口 G-4 的推演侧表现）。
+	// 辩论：引用存在冲突事实——冲突双方引用同现，G-1 判定下不要求额外
+	// 标注措辞即放行（并列标注即输出形态）。
 	rd, err := a.RunSimRound("DEBATE", stance,
 		"辩论焦点：致命一击的作出者（12 岁或 13 岁嫌疑人两说并存）。",
 		[]string{ids["FACT-LC-10"], ids["FACT-LC-11"]})
@@ -363,6 +380,16 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 	}
 	if rd.Blocked {
 		t.Errorf("两说并列的辩论发言不应被拦: %+v", rd)
+	}
+	// 辩论反例：单说定论式引用冲突事实——G-1 在推演发言门禁同样生效。
+	rc, err := a.RunSimRound("DEBATE", stance,
+		fmt.Sprintf("致命一击系 12 岁嫌疑人踩气管所致（%s）。", ids["FACT-LC-10"]),
+		[]string{ids["FACT-LC-10"]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !rc.Blocked {
+		t.Errorf("单说引用冲突事实的发言必须被拦（G-1 推演侧）: %+v", rc)
 	}
 	// 立场漂移报警：立场取「应当调整」侧，发言翻到「无需调整」侧。
 	rdrift, err := a.RunSimRound("DEBATE", "本方立场：辩方量刑意见过宽，应当调整",
@@ -381,7 +408,7 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 	}
 
 	// 被拦截轮次照常入库留痕（拦截必须可追溯）。
-	// 全程 8 轮：有效 5（STATEMENT/EVIDENCE/DEBATE×2/FINAL）+ 被拦 3。
+	// 全程 9 轮：有效 5（STATEMENT/EVIDENCE/DEBATE×2/FINAL）+ 被拦 4。
 	rounds, err := a.ListSimRounds()
 	if err != nil {
 		t.Fatal(err)
@@ -392,8 +419,8 @@ func TestLiangJiecaiSimulation(t *testing.T) {
 			blocked++
 		}
 	}
-	if len(rounds) != 8 || blocked != 3 {
-		t.Errorf("轮次留痕错误（应 8 轮含 3 轮被拦）: %d 轮 / 拦截 %d", len(rounds), blocked)
+	if len(rounds) != 9 || blocked != 4 {
+		t.Errorf("轮次留痕错误（应 9 轮含 4 轮被拦）: %d 轮 / 拦截 %d", len(rounds), blocked)
 	}
 	st, err := a.SimStatus()
 	if err != nil {
@@ -418,12 +445,15 @@ func TestLiangJiecaiCaseSpecifics(t *testing.T) {
 		!strings.Contains(err.Error(), "要件库") {
 		t.Errorf("境外案由要件匹配必须显式报错: %v", err)
 	}
-	// 无案号：案件模型当前没有案号字段可登记（缺口 G-2，如实记录）。
+	// 无案号（G-2 已修）：CaseNo 字段已就位，本案如实留空——界面显示
+	//「无案号」而不是隐藏字段；空值不造占位、不虚构案式。
 	cur, err := a.CurrentCase()
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = cur // 台账案号留空——首推数据仓档案已如实标注。
+	if cur.CaseNo != "" {
+		t.Errorf("无案号案件 CaseNo 应如实留空: %q", cur.CaseNo)
+	}
 
 	// 英文姓名一致脱敏：4 个英文/中文姓名全部替换为一致 token，
 	// 同名多次出现指向同一 token，还原表可逆。
@@ -461,10 +491,72 @@ func TestLiangJiecaiCaseSpecifics(t *testing.T) {
 	if !strings.Contains(res.Text, "布鲁克林") || !strings.Contains(res.Text, "Fort Hamilton Parkway") {
 		t.Errorf("境外地址/站名当前不脱敏也不泛化（G-5）: %s", res.Text)
 	}
-	// 案号保留规则只认 民初/民终：本案无案号，也不触发保留审计。
+	// 案号保留规则多法域正则（G-2）：本案无案号，也不触发保留审计；
+	// 识别不到不造审计，如实缺省。
 	for _, act := range res.Actions {
 		if act.RuleID == "CASE_NO_KEEP" {
 			t.Error("无案号案件不应触发案号保留审计")
 		}
+	}
+}
+
+// G-3 已修（docs/liang-2026-gaps.md）：人工消解落库出口——消解经
+// App.ResolveConflict 绑定（resolverIsHuman=true 由绑定层保证）走
+// statemachine 仲裁后落库，回填 facts.conflict_id 留痕，消解后
+// FACT-LC-10 能走复升路径（原 P13 测试如实标注的断点，本案闭合）。
+func TestLiangJiecaiConflictResolution(t *testing.T) {
+	a, _, ids := setupLiangCase(t)
+	for _, id := range []string{"FACT-LC-01", "FACT-LC-02", "FACT-LC-03", "FACT-LC-04", "FACT-LC-05"} {
+		if _, err := a.UpgradeFact(ids[id], string(domain.StateTracedConfirmed), true, true, true); err != nil {
+			t.Fatalf("前置升级失败 %s: %v", id, err)
+		}
+	}
+	for _, id := range []string{"FACT-LC-10", "FACT-LC-11"} {
+		if _, err := a.UpgradeFact(ids[id], string(domain.StateConflicted), true, true, true); err != nil {
+			t.Fatalf("前置冲突标注失败 %s: %v", id, err)
+		}
+	}
+	conflicts, err := a.RunAggregate()
+	if err != nil || len(conflicts) != 1 {
+		t.Fatalf("应登记 1 组冲突: %d %v", len(conflicts), err)
+	}
+	conf := conflicts[0]
+
+	// 消解前：复升被拒（后端确定性重算拦截）。
+	if _, err := a.UpgradeFact(ids["FACT-LC-10"], string(domain.StateTracedConfirmed), true, true, true); err == nil {
+		t.Fatal("冲突未消解时复升必须被拒")
+	}
+	// 不存在的冲突 ID 显式报错，不静默。
+	if _, err := a.ResolveConflict("CONF-NOT-EXIST"); err == nil {
+		t.Error("消解不存在的冲突必须显式报错")
+	}
+
+	// 人工消解（绑定层入口）：仲裁 + 落库。
+	solved, err := a.ResolveConflict(conf.ConflictID)
+	if err != nil || !solved.IsResolved {
+		t.Fatalf("人工消解失败: %v %+v", err, solved)
+	}
+	// 存储落库：ListConflicts 读回已消解（重启不丢）。
+	again, err := a.ListConflicts()
+	if err != nil || len(again) != 1 || !again[0].IsResolved {
+		t.Fatalf("消解必须落库: %+v %v", again, err)
+	}
+	// 消解回填 facts.conflict_id 留痕（冲突双方均回填）。
+	for _, id := range []string{"FACT-LC-10", "FACT-LC-11"} {
+		f, err := a.scope().GetFact(ids[id])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.ConflictID != conf.ConflictID {
+			t.Errorf("%s 消解应回填 conflict_id 留痕: %q", id, f.ConflictID)
+		}
+	}
+	// 复升路径：FACT-LC-10 经同一后端重算升级「已溯源确认」放行。
+	up, err := a.UpgradeFact(ids["FACT-LC-10"], string(domain.StateTracedConfirmed), true, true, true)
+	if err != nil {
+		t.Fatalf("消解后复升必须放行: %v", err)
+	}
+	if up.State != domain.StateTracedConfirmed {
+		t.Errorf("复升后状态应为已溯源确认: %s", up.State)
 	}
 }

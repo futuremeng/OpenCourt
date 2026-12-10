@@ -99,3 +99,35 @@ func TestCheckCombined(t *testing.T) {
 		t.Fatalf("组合门禁结果错误: %+v", v)
 	}
 }
+
+// G-1（梁杰财案推演暴露）：「存在冲突」事实被引用时必须并列标注——
+// 单说定论按 CONFLICT_UNMARKED 拦截，并列措辞或冲突双方引用同现放行。
+func TestConflictUnmarkedGate(t *testing.T) {
+	index := FactIndex{
+		"F10": {FactID: "F10", State: domain.StateConflicted},
+		"F11": {FactID: "F11", State: domain.StateConflicted},
+		"F1":  {FactID: "F1", State: domain.StateTracedConfirmed},
+	}
+	// 单说引用冲突事实、无并列标注 → 拦截。
+	out := OutputDraft{Text: "致命一击系踩气管所致。", FactIDs: []string{"F10"}}
+	if v := CheckGrounding(out, index, RefIndex{}); len(v) == 0 || v[0].Rule != "CONFLICT_UNMARKED" {
+		t.Fatalf("单说引用冲突事实应被拦: %+v", v)
+	}
+	// 并列标注措辞 → 放行。
+	for _, text := range []string{"两说并存，本案不代作取舍。", "存在冲突，两说并列展示。"} {
+		out = OutputDraft{Text: text, FactIDs: []string{"F10"}}
+		if v := CheckGrounding(out, index, RefIndex{}); len(v) != 0 {
+			t.Fatalf("并列标注后应放行（%s）: %+v", text, v)
+		}
+	}
+	// 冲突双方引用同现 → 放行（推演 DEBATE 轮同判定）。
+	out = OutputDraft{Text: "致命一击作出者两说。", FactIDs: []string{"F10", "F11"}}
+	if v := CheckGrounding(out, index, RefIndex{}); len(v) != 0 {
+		t.Fatalf("冲突双方引用同现应放行: %+v", v)
+	}
+	// 非冲突事实引用不受本规则影响。
+	out = OutputDraft{Text: "2026年12月4日宣告不治。", FactIDs: []string{"F1"}}
+	if v := CheckGrounding(out, index, RefIndex{}); len(v) != 0 {
+		t.Fatalf("已溯源确认事实引用应放行: %+v", v)
+	}
+}

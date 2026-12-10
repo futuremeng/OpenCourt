@@ -11,7 +11,7 @@ import (
 
 func TestUpgradeFactOCRCapped(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("OCR 封顶案", "", ""); err != nil {
+	if _, err := a.CreateCase("OCR 封顶案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	// OCR 产出文档（引擎名落列）与原生文档各一份。

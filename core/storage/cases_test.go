@@ -214,3 +214,41 @@ VALUES ('OLD-1', '存量事实', 'SINGLE_SOURCE', 'BOTH', 0, '2026-01-01T00:00:0
 		t.Errorf("已迁移库重复打开不得再备份: %d", baks2)
 	}
 }
+
+// G-2（梁杰财案推演暴露）：案号自由文本字段——多法域案式照录、
+// 往返一致；空值如实留空（界面显示「无案号」，不虚构占位）。
+func TestCreateCaseNoRoundTrip(t *testing.T) {
+	s := openTestStore(t)
+	if err := s.CreateCase(domain.Case{CaseID: "C-NO", Title: "无案号案"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CreateCase(domain.Case{CaseID: "C-NY", Title: "纽约案", CaseNo: "Index No. 302532/2024"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CreateCase(domain.Case{CaseID: "C-CN", Title: "境内案", CaseNo: "(2024)京01民初1号"}); err != nil {
+		t.Fatal(err)
+	}
+	ny, err := s.GetCase("C-NY")
+	if err != nil || ny.CaseNo != "Index No. 302532/2024" {
+		t.Fatalf("纽约式案号往返应一致: %+v %v", ny, err)
+	}
+	cn, err := s.GetCase("C-CN")
+	if err != nil || cn.CaseNo != "(2024)京01民初1号" {
+		t.Fatalf("中式案号往返应一致: %+v %v", cn, err)
+	}
+	none, err := s.GetCase("C-NO")
+	if err != nil || none.CaseNo != "" {
+		t.Errorf("无案号应如实留空: %+v %v", none, err)
+	}
+	list, err := s.ListCases()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, c := range list {
+		seen[c.CaseID] = c.CaseNo
+	}
+	if seen["C-NY"] != "Index No. 302532/2024" || seen["C-NO"] != "" {
+		t.Errorf("ListCases 案号读回不一致: %+v", seen)
+	}
+}

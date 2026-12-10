@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/futuremeng/OpenCourt/core/domain"
+	"github.com/futuremeng/OpenCourt/core/flow"
 	"github.com/futuremeng/OpenCourt/core/gate"
 	"github.com/futuremeng/OpenCourt/core/ingest"
 	"github.com/futuremeng/OpenCourt/core/redact"
@@ -547,5 +548,28 @@ func TestReportCompliance(t *testing.T) {
 	}
 	if v := gate.CheckGuidance(md); len(v) != 0 {
 		t.Fatalf("合规报告文本不应被门禁误拦: %+v", v)
+	}
+}
+
+// G-1 合规（梁杰财案推演暴露）：「存在冲突」事实单说引用必须被拦，
+// 并列标注（措辞或冲突双方引用同现）必须放行——推演发言门禁同判定。
+func TestConflictCitationRequiresParallelMark(t *testing.T) {
+	index := gate.FactIndex{
+		"FACT-LC-10": {FactID: "FACT-LC-10", State: domain.StateConflicted},
+		"FACT-LC-11": {FactID: "FACT-LC-11", State: domain.StateConflicted},
+	}
+	v := gate.CheckGrounding(gate.OutputDraft{
+		Text: "致命一击系 12 岁嫌疑人踩气管所致。", FactIDs: []string{"FACT-LC-10"},
+	}, index, gate.RefIndex{})
+	if len(v) == 0 || v[0].Rule != "CONFLICT_UNMARKED" {
+		t.Fatalf("单说引用冲突事实必须被拦: %+v", v)
+	}
+	if v := flow.CheckUtterance("致命一击系 12 岁嫌疑人踩气管所致。",
+		[]string{"FACT-LC-10"}, index, nil); len(v) == 0 {
+		t.Error("推演发言门禁必须同判定生效")
+	}
+	if v := flow.CheckUtterance("两说并存，本案不代作取舍：12 岁踩气管说（FACT-LC-10）与 13 岁踩踏面部说（FACT-LC-11）。",
+		[]string{"FACT-LC-10", "FACT-LC-11"}, index, nil); len(v) != 0 {
+		t.Errorf("并列标注的推演发言应放行: %+v", v)
 	}
 }

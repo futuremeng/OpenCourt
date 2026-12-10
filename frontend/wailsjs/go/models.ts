@@ -44,20 +44,22 @@ export namespace domain {
 	export class Case {
 	    case_id: string;
 	    title: string;
+	    case_no?: string;
 	    case_type?: string;
 	    stage: string;
 	    visibility: string;
 	    // Go type: time
 	    created_at: any;
-	
+
 	    static createFrom(source: any = {}) {
 	        return new Case(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.case_id = source["case_id"];
 	        this.title = source["title"];
+	        this.case_no = source["case_no"];
 	        this.case_type = source["case_type"];
 	        this.stage = source["stage"];
 	        this.visibility = source["visibility"];

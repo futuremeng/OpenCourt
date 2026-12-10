@@ -37,7 +37,7 @@ func TestExportReportRawRequiresConfirmation(t *testing.T) {
 
 func TestExportReportDefaultRedacted(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("张某借贷案", "民间借贷", "FIRST_TRIAL"); err != nil {
+	if _, err := a.CreateCase("张某借贷案", "民间借贷", "FIRST_TRIAL", ""); err != nil {
 		t.Fatal(err)
 	}
 	// 事实挂可定位引用（弱态）——审校无红项，导出才会真正走到脱敏环节。
@@ -73,7 +73,7 @@ func TestExportReportDefaultRedacted(t *testing.T) {
 // 审校标红即阻断导出：无依据事实（红项）存在时报告不得出门，且留审计。
 func TestExportBlockedByReviewRed(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("红项案", "", ""); err != nil {
+	if _, err := a.CreateCase("红项案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.CreateFact("无来源的陈述", "", 0, "", false); err != nil {
@@ -90,7 +90,7 @@ func TestExportBlockedByReviewRed(t *testing.T) {
 
 func TestReportLayerGateSecondIntercept(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("测试案", "", ""); err != nil {
+	if _, err := a.CreateCase("测试案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	// 事实挂可定位引用（审校无红项），描述携带倾向性表述——
@@ -113,7 +113,7 @@ func TestReportLayerGateSecondIntercept(t *testing.T) {
 
 func TestReviewCaseSurfacesBrokenLinks(t *testing.T) {
 	a := newCaseApp(t, t.TempDir())
-	if _, err := a.CreateCase("测试案", "", ""); err != nil {
+	if _, err := a.CreateCase("测试案", "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	// 库层直插：GUI 路径的 CreateFact 已强制引用回原文定位，断链只可能

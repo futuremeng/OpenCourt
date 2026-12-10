@@ -33,7 +33,7 @@ export function CheckLawDataUpdates():Promise<Record<string, any>>;
 
 export function CheckOutput(arg1:string):Promise<Array<gate.Violation>>;
 
-export function CreateCase(arg1:string,arg2:string,arg3:string):Promise<domain.Case>;
+export function CreateCase(arg1:string,arg2:string,arg3:string,arg4:string):Promise<domain.Case>;
 
 export function CreateFact(arg1:string,arg2:string,arg3:number,arg4:string,arg5:boolean):Promise<domain.Fact>;
 
@@ -82,6 +82,8 @@ export function PickLawDataPackage():Promise<string>;
 export function RedactText(arg1:string,arg2:Array<string>):Promise<redact.Result>;
 
 export function ResearchWebPage(arg1:string,arg2:Array<string>):Promise<neutral.ResearchResult>;
+
+export function ResolveConflict(arg1:string):Promise<domain.Conflict>;
 
 export function ReviewCase():Promise<neutral.ReviewReport>;
 
