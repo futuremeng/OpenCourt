@@ -2,7 +2,7 @@
 
 本项目遵循 Semantic Versioning，版本语义见开发文档 10.4。
 
-## Unreleased
+## v0.5.0（2026-12-28）
 
 ### 变更
 - **梁杰财案推演 P1 四缺口修复（docs/liang-2026-gaps.md G-4/G-5/G-6/G-7）**：
