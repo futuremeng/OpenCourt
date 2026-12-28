@@ -1,0 +1,292 @@
+{
+  "_说明": [
+    "梁杰财案台账级增量（演示 ②）：2026-12-16 之后至 12-28 的新事实，格式与 tests/fixtures/liang-2026/facts.json 完全一致（14 条首跑台账的续篇）。",
+    "事实底稿：/Users/futuremeng/.orca/bots/bot-3/memory/liang-jiecai-facts.md 轮四（12-16）至轮五（12-28）。",
+    "documents[].sha256 网页快照哈希同口径（verify.SnapshotHash：按页码序拼接、去空白后 sha256）——复跑纪律：文本改动即校验失败。fetched_at 精度如实到日。",
+    "本增量不改动首跑台账（14 条冻结在 12-10 是既定事实）；两台账并存，增量测试入口 TestLiangIncremental*。",
+    "conflict_resolutions 是消解存储的台账化记录：前科归属冲突 12-11 已消解，引擎侧复演见 liang_jiecai_incremental_test.go。",
+    "要件分组纪律：引擎按要件分组登记冲突（同要件≥2条且表述不同即候选），故一致事实各自独立成要件（程序与指控·续审 / 程序与指控·监管、基金会·设立 / ·律师团 / ·民事追责），仅「前科归属」是真实的两说冲突对。"
+  ],
+  "case": {
+    "title": "梁杰财纽约布鲁克林地铁围殴致死案",
+    "case_type": "境外刑案（纽约州法）",
+    "stage": "FIRST_TRIAL",
+    "_案号": "与首跑台账同案：无卷宗案号（境外案件、起诉阶段），如实留空"
+  },
+  "sources": [
+    {
+      "key": "cnn-charges",
+      "title": "CNN：三嫌疑人罪名汇总（12-16）",
+      "url": "https://edition.cnn.com/2026/12/16/us/charges-three-suspects-jacky-liang-hnk",
+      "file": "media/cnn-charges.txt"
+    },
+    {
+      "key": "lamag-girl",
+      "title": "LA Mag：女嫌交母监管（12-17）",
+      "url": "https://lamag.com/crimeinla/teen-girl-released-to-mothers-custody-in-jacky-liang-subway-homicide-case",
+      "file": "media/lamag-girl.txt"
+    },
+    {
+      "key": "chineseherald-priors",
+      "title": "新西兰中文先驱：死因鉴定+Gaddist 前科明细（12-10）",
+      "url": "https://www.chineseherald.co.nz/news/international/liang-jiecai-death-ruled-homicide-blunt-head-trauma-cause/",
+      "file": "media/chineseherald-priors.txt"
+    },
+    {
+      "key": "cbs-priors",
+      "title": "CBS New York：Rodriguez 前科报道（12-10）",
+      "url": "https://www.cbsnews.com/news/jacky-liang-subway-suspect-prior-arrests",
+      "file": "media/cbs-priors.txt"
+    },
+    {
+      "key": "wj-foundation",
+      "title": "世界日报：基金会+民事追责评估（12-25）",
+      "url": "https://www.worldjournal.com/wj/story/121382/9961848",
+      "file": "media/wj-foundation.txt"
+    },
+    {
+      "key": "nbd-farewell",
+      "title": "每经：告别式与基金会宣布（12-19）",
+      "url": "https://www.nbd.com.cn/articles/2026-12-19/4682424.html",
+      "file": "media/nbd-farewell.txt"
+    },
+    {
+      "key": "skeptics-trump",
+      "title": "International Skeptics：Trump 假帖辟谣（12-18）",
+      "url": "https://internationalskeptics.com/fact-check/trump-jacky-liang-burial-statement-fake",
+      "file": "media/skeptics-trump.txt"
+    },
+    {
+      "key": "163-mother",
+      "title": "红星/网易：梁母当日得知（12-27）",
+      "url": "https://c.m.163.com/news/a/LF60Q1N2051492T3.html",
+      "file": "media/163-mother.txt"
+    },
+    {
+      "key": "zaobao-1296",
+      "title": "联合早报：返华告知+募款 1296 万+Get Home Safe（12-25）",
+      "url": "https://www.zaobao.com.sg/news/china/story20261225-10205277",
+      "file": "media/zaobao-1296.txt"
+    },
+    {
+      "key": "xinmin-enping",
+      "title": "新民周刊独家：抵粤走访（12-27）",
+      "url": "http://c.m.163.com/news/a/LF5VHFEJ0550A0OW.html",
+      "file": ""
+    },
+    {
+      "key": "molihua-enping",
+      "title": "茉莉花综合：告知安排（12-27）",
+      "url": "https://molihua.org/zonghe-3957",
+      "file": ""
+    }
+  ],
+  "fetched_at": "2026-12-28T00:00:00Z",
+  "documents": {
+    "media/cnn-charges.txt": {
+      "pages": {
+        "1": "17岁嫌疑人 Naizaya Gaddist 2026-12-16 在成人刑事法院就谋杀等罪名做不认罪答辩，下次出庭 2027-02-08。13岁与15岁嫌疑人被控谋杀等罪名，归家庭法院处理；15岁女孩经法官批准交母亲监管。"
+      },
+      "sha256": "f6c5b18b91d3def4e092c1c6944aeeac3b6ad077788a90ca49e9f39551e794d7"
+    },
+    "media/lamag-girl.txt": {
+      "pages": {
+        "1": "15岁女嫌疑人（Jacky Liang 地铁围殴致死案）经 Ramseur-Usher 法官批准交康涅狄格州 Stamford 的母亲监管：虚拟监管、禁止回布鲁克林，事实认定听证另期安排。"
+      },
+      "sha256": "61d969964954bb83f70c95e6d603a87cc1cb53b837e0dd5051453d0e15792d0b"
+    },
+    "media/chineseherald-priors.txt": {
+      "pages": {
+        "1": "起诉材料列明 17 岁 Gaddist 的 6 起以上暴力/财产记录：2024-09-30 莱诺克斯山袭击老人、2025-01 抢劫、2025-08-20 中央公园抢劫、2025-10-10 中央公园重大盗窃、2026-04-13 布朗克斯抢劫、2026-08-11 布朗克斯非法持枪，均未成年移交家庭法院后封存。"
+      },
+      "sha256": "e4fbb4789692f43a54c1ff3f53e6f9a697bf162672788d4af2066ab8c80ddb7a"
+    },
+    "media/cbs-priors.txt": {
+      "pages": {
+        "1": "12岁嫌疑人前科仅 2 次暴力记录：打女同学面部（三级攻击）、袭击流浪汉致脑部与胃部内出血（封存）。"
+      },
+      "sha256": "51a623a9c85421e3c07770626374ac46b48498b635ee99169342e5ad9aec3dbf"
+    },
+    "media/wj-foundation.txt": {
+      "pages": {
+        "1": "12-24 家属声明：宣布筹设刑事及少年司法改革、公共安全、反亚裔仇恨暴力主题基金会，委托 Charles Russell Speechlys 两名律师协助设立；声明点名律师团扩编由莫虎与 Elizabeth Mo（莫丽）主导，并评估民事责任追责与联邦层面途径。"
+      },
+      "sha256": "4948f255dc4c58f83b7f5e40adf1d2dfc20e3c1fcda266d24ff79e62af2fe54c"
+    },
+    "media/nbd-farewell.txt": {
+      "pages": {
+        "1": "12-18 布鲁克林万寿 funeral home 告别式，8:00-11:00 公众瞻仰、数百人排队；市长马姆达尼出席致辞，州长霍楚尔与康涅狄格州总检察长 William Tong 到场；同日下葬斯塔滕岛。"
+      },
+      "sha256": "2feb4f9a66ff2dcf88d5b1225c717c84f2fe971f4e9b022e4861e4f98749bf1d"
+    },
+    "media/skeptics-trump.txt": {
+      "pages": {
+        "1": "International Skeptics 12-18 判定：X 账号「特朗普将出席 Jacky Liang 葬礼」的声明与视频系伪造；Trump 实迹仅是批签证——家属经市长马姆达尼请求获签来美。"
+      },
+      "sha256": "028963c0d4c891f251fc7699c4060ad04d24ea4920328b903dd6650dbd6d6d41"
+    },
+    "media/163-mother.txt": {
+      "pages": {
+        "1": "家属一行七人 2026-12-27 凌晨 3:50 落地广州，上午 9:30 抵恩平圣堂镇老家；75 岁梁母当天获悉儿子死讯——村干部与村民提前保密半月，备好医生救护车；按族俗牌位安奉祖牌旁。"
+      },
+      "sha256": "16f49872781aa1654c29ee9cf99606cec1875f630c3fc162cb2222a2121b0ff9"
+    },
+    "media/zaobao-1296.txt": {
+      "pages": {
+        "1": "家属声明口径：累计获捐约 1296 万美元、约 16.6 万笔；12-19 第三方快照 12,884,198 美元 / 165,252 笔，2026 年度最大、历史第 8。"
+      },
+      "sha256": "6c72d02b9ea670baae1ad2852e35340019421d4ecc063ee29e2ed1146722e899"
+    }
+  },
+  "facts": [
+    {
+      "id": "FACT-LC2-01",
+      "description": "17 岁 Gaddist：12-16 经裁定续在成人刑事法院受审，就二级谋杀等罪名做不认罪答辩，下次出庭 2027-02-08（程序与指控）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "程序与指控·续审",
+      "source_file": "media/cnn-charges.txt",
+      "page": 1,
+      "snippet": "在成人刑事法院就谋杀等罪名做不认罪答辩，下次出庭 2027-02-08",
+      "from_opponent": false,
+      "note": "CNN 12-16 三嫌罪名汇总，与 Gothamist 12-14 成人法庭裁定（Gothamist/CNN/FOX5 多源）交叉印证。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-02",
+      "description": "15 岁女嫌疑人：2026-12-16 经 Ramseur-Usher 法官批准交母亲监管——住康涅狄格州 Stamford，虚拟监管+禁止回布鲁克林，事实认定听证另期；四人中最轻处置（程序与指控）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "程序与指控·监管",
+      "source_file": "media/lamag-girl.txt",
+      "page": 1,
+      "snippet": "交康涅狄格州 Stamford 的母亲监管：虚拟监管、禁止回布鲁克林",
+      "from_opponent": false,
+      "note": "LA Mag 12-17 交保细节，与 CNN 12-16 汇总交叉印证。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-03",
+      "description": "13 岁 Rodriguez（案发时 12 岁）：归家庭法院正式以谋杀罪受审；辩方「致命一击在他」主张被地检驳回（程序与指控）。",
+      "state": "SINGLE_SOURCE",
+      "element": "",
+      "source_file": "media/cnn-charges.txt",
+      "page": 1,
+      "snippet": "13岁与15岁嫌疑人被控谋杀等罪名，归家庭法院处理",
+      "from_opponent": false,
+      "note": "「正式受审」系 NY Post 口径，经 X 索引实抓、一手链接未留档；CNN 汇总印证罪名，受审进展为单源，未补强。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-04",
+      "description": "2026-12-18 布鲁克林万寿 funeral home 告别式（8:00-11:00 公众瞻仰、数百人排队），65 街五个街区封街；市长马姆达尼出席致辞、州长霍楚尔与康涅狄格州总检察长 William Tong（首位华裔州总检察长）到场；同日下葬斯塔滕岛（葬礼与悼念）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "葬礼与悼念",
+      "source_file": "media/nbd-farewell.txt",
+      "page": 1,
+      "snippet": "市长马姆达尼出席致辞，州长霍楚尔与康涅狄格州总检察长 William Tong 到场；同日下葬斯塔滕岛",
+      "from_opponent": false,
+      "note": "每经 12-19 告别式报道，与世界日报 12-25、联合早报 12-25、HK01 12-26 交叉印证。封街与排队规模细节单源，如实标注。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-05",
+      "description": "辟谣：「特朗普将出席葬礼」系假帖——X 账号 @jimmieX07 的声明+视频经 International Skeptics 12-18 判为伪造；Trump 实迹仅一层：应马姆达尼请求批签证，家属持此来美（辟谣核验）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "辟谣核验",
+      "source_file": "media/skeptics-trump.txt",
+      "page": 1,
+      "snippet": "声明与视频系伪造；Trump 实迹仅是批签证",
+      "from_opponent": false,
+      "note": "辟谣站 12-18 判定 + Quartz 12-18 签证口径两源一致；12-16 轮四档案所引 X 帖（川普出席+警告）按伪造处理，只保留「签证经他批准」。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-06",
+      "description": "2026-12-24 家属声明：筹设「我们都是梁杰财」基金会（We Are Jacky Liang Foundation）——刑事及少年司法改革、公共安全、反亚裔仇恨暴力三主题；委托 Charles Russell Speechlys 两名律师协助设立，宗旨后续公布（基金会与律师团）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "基金会·设立",
+      "source_file": "media/wj-foundation.txt",
+      "page": 1,
+      "snippet": "筹设刑事及少年司法改革、公共安全、反亚裔仇恨暴力主题基金会，委托 Charles Russell Speechlys 两名律师协助设立",
+      "from_opponent": false,
+      "note": "世界日报 12-25 + HK01 12-26 声明全文 + 联合早报 12-25 多源印证。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-07",
+      "description": "律师团扩编：12-24 声明点名由莫虎（Hugh H. Mo）与 Elizabeth Mo（莫丽）主导——莫丽即莫虎之姐，家族成员在场（基金会与律师团）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "基金会·律师团",
+      "source_file": "media/wj-foundation.txt",
+      "page": 1,
+      "snippet": "律师团扩编由莫虎与 Elizabeth Mo（莫丽）主导",
+      "from_opponent": false,
+      "note": "声明内容经世界日报 12-25 多家媒体转述印证；「莫丽＝莫虎之姐」由 12-16 轮四 X 社媒信息（@tangbaiqiao）与 12-24 声明对上号。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-08",
+      "description": "家属评估民事责任追责（追责对象未公布，如实留空）与联邦层面途径（基金会与律师团）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "基金会·民事追责",
+      "source_file": "media/wj-foundation.txt",
+      "page": 1,
+      "snippet": "评估民事责任追责与联邦层面途径",
+      "from_opponent": false,
+      "note": "世界日报 12-25 + 联合早报 12-25 两源一致。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-09",
+      "description": "募款数字链（如实演进，不作废历史快照）：12-19 第三方快照 12,884,198 美元 / 165,252 笔（2026 年度最大、历史第 8）；12-24 声明口径约 1296 万美元 / 约 16.6 万笔；12-16 实抓 1268 万为旧数，作废（募款）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "募款",
+      "source_file": "media/zaobao-1296.txt",
+      "page": 1,
+      "snippet": "累计获捐约 1296 万美元、约 16.6 万笔",
+      "from_opponent": false,
+      "note": "口径演进链：950 万（12-08 目标）→1210 万（12-10）→1268 万（12-16，作废）→1288.4 万（12-19 快照）→1296 万（12-24 声明）。快照为 act4us 第三方站口径，非官方页。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-10",
+      "description": "2026-12-27 恩平告知：家属一行七人凌晨 3:50 落地广州、9:30 抵恩平圣堂镇老家；75 岁梁母当天获悉噩耗（村干部+村民提前保密半月、备好医生救护车）；按族俗牌位安奉祖牌旁；母亲事后被家属接离老屋（返乡告知）。",
+      "state": "TRACED_CONFIRMED",
+      "element": "返乡告知",
+      "source_file": "media/163-mother.txt",
+      "page": 1,
+      "snippet": "75 岁梁母当天获悉儿子死讯",
+      "from_opponent": false,
+      "note": "红星/网易 12-27 + 新民周刊独家 12-27 走访 + 茉莉花 12-27 告知安排多源印证。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-11",
+      "description": "17 岁 Gaddist 名下 6 起以上暴力/财产记录（明细：2024-09-30 莱诺克斯山袭击老人、2025-01 抢劫、2025-08-20 中央公园抢劫、2025-10-10 中央公园重大盗窃、2026-04-13 布朗克斯抢劫、2026-08-11 布朗克斯非法持枪，均未成年移交家庭法院后封存）（前科归属）。",
+      "state": "CONFLICTED",
+      "element": "前科归属",
+      "source_file": "media/chineseherald-priors.txt",
+      "page": 1,
+      "snippet": "6 起以上暴力/财产记录：2024-09-30 莱诺克斯山袭击老人",
+      "from_opponent": false,
+      "note": "与 FACT-LC2-12 同组冲突：12-10 X 汇总把 6 起记在 12 岁名下，两说并存登记；12-11 经媒体交叉消解（见 conflict_resolutions）。采集 2026-12-28。"
+    },
+    {
+      "id": "FACT-LC2-12",
+      "description": "12 岁 Rodriguez 仅 2 次暴力前科（打女同学面部三级攻击、袭击流浪汉致脑部与胃部内出血，封存）（前科归属）。",
+      "state": "CONFLICTED",
+      "element": "前科归属",
+      "source_file": "media/cbs-priors.txt",
+      "page": 1,
+      "snippet": "前科仅 2 次暴力记录：打女同学面部",
+      "from_opponent": false,
+      "note": "与 FACT-LC2-11 同组冲突，消解侧：CBS 12-10 与前科明细口径一致。采集 2026-12-28。"
+    }
+  ],
+  "conflict_resolutions": [
+    {
+      "element": "前科归属",
+      "fact_ids": [
+        "FACT-LC2-11",
+        "FACT-LC2-12"
+      ],
+      "conflict": "12-10 X 汇总帖把「6 起以上暴力记录」记在 12 岁 Rodriguez 名下；同日两路媒体口径为 6 起归 17 岁 Gaddist、12 岁仅 2 次——两说并存。",
+      "resolved_on": "2026-12-11",
+      "resolved_by": "human",
+      "resolution": "媒体交叉核对通过：6 起记录逐条列明并归属 17 岁 Gaddist（中文先驱 12-10 明细），12 岁仅 2 次（CBS 12-10）；X 单源口径更正，消解结论落库留痕（引擎出口 CaseScope.UpdateConflictResolution）。",
+      "sources": [
+        "https://www.chineseherald.co.nz/news/international/liang-jiecai-death-ruled-homicide-blunt-head-trauma-cause/",
+        "https://www.cbsnews.com/news/jacky-liang-subway-suspect-prior-arrests"
+      ]
+    }
+  ]
+}
