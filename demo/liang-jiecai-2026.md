@@ -270,3 +270,25 @@ go test -count=1 ./...                                # 全量回归
 `liang_jiecai_incremental_test.go`（增量测试实现）。只读依赖：
 `~/github/futuremeng/{LocalCasesData,OpenCourtData,OpenLawData}`（可用 `GITHUB_ROOT`
 覆盖）。
+---
+
+## 附2：数据仓归档回改（2026-12-28 收口，SHA 留档）
+
+演示收口时 12 条增量已正式回改两数据仓（只推各自唯一远端）：
+
+| 仓 | 提交 SHA | 远端 | 内容 |
+|---|---|---|---|
+| OpenCourtData | `2c3c727` | gitea 私有（jiulultd/OpenCourtData） | `cases/liang-2026-brooklyn/facts.jsonl` 追加 1 行增量汇总 + 12 行增量事实（追加不重写，增量行带 `collected: 2026-12-28`）；`sources.md` 增补 13 篇来源与 12-11 前科归属消解留档；`sim-record.md` 增补 2026-12-28 节（增量台账同源指针、`TestLiangIncremental` 入口、消解存储复演） |
+| LocalCasesData | `7b92b4e` | gitea 私有（jiulultd/LocalCasesData） | data 17→27 条、local_data 21→32 条（manifest v1.1.0）；`check_dataset.py` 两 scope 实测 all checks passed（发布门 27 行全清、csv↔jsonl 逐行一致） |
+
+**分账判据**（既有窄规则：随源公开 + 不带发布者没公开的个人信息）：12 条事实
+→ 11 条语料记录（FACT-LC2-11/12 前科归属两说按冲突记录 lji-cf-04 合并、
+两说保留于 claims、消解结论留痕）→ 10 条发布（庭审进展、葬礼、辟谣、家属声明、
+募款数额——均在源上公开且落在案件事实之内）+ 1 条扣留（lji-tl-16 恩平告知线：
+75 岁梁母与老家安排＝家属近况、案件事实之外，判据同 lji-fam-01）。
+交叉印证来源 7 个（X 索引、NY Post、Quartz、新民周刊、HK01、茉莉花、CBS）
+不承载独立记录，入 manifest `extra_references`。
+
+OpenCourt 侧：演示分支 `demo/liang-jiecai-case` 已合入 main（合并 SHA
+`450327d`，GitHub 远端；OpenCourt 惯例只推 GitHub——两仓纪律里数据仓才走
+gitea 私有远端）。本条归档记录随收尾提交进 main。
