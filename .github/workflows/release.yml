@@ -89,6 +89,14 @@ jobs:
               codesign --verify --verbose=2 OpenCourt.app
             fi
             zip -r ../../${{ matrix.artifact }}.zip OpenCourt.app
+            # 追加 dmg 形态：暂存目录里放 .app + Applications 软链，挂载后即可
+            # 拖拽安装（hdiutil 是 runner 自带的，不引入 create-dmg 外部依赖）。
+            mkdir -p ../../dmg-root
+            cp -R OpenCourt.app ../../dmg-root/
+            ln -s /Applications ../../dmg-root/Applications
+            hdiutil create -volname "OpenCourt" -srcfolder ../../dmg-root \
+              -ov -format UDZO ../../${{ matrix.artifact }}.dmg
+            rm -rf ../../dmg-root
           elif [ "${{ matrix.os }}" = "windows-latest" ]; then
             cp OpenCourt.exe ../../${{ matrix.artifact }}
           else
@@ -146,6 +154,7 @@ jobs:
             case "$f" in
               *OpenCourt-linux.zip) cp "$f" "dist/OpenCourt-$version-linux-amd64.zip" ;;
               *OpenCourt-macos-universal.zip) cp "$f" "dist/OpenCourt-$version-macos-arm64.app.zip" ;;
+              *OpenCourt-macos-universal.dmg) cp "$f" "dist/OpenCourt-$version-macos-arm64.dmg" ;;
               *OpenCourt.exe) cp "$f" "dist/OpenCourt-$version-windows-amd64.exe" ;;
               *) echo "预期外的制品: $f" >&2; exit 1 ;;
             esac
