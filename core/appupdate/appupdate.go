@@ -1,7 +1,9 @@
 // Package appupdate 程序自身的更新检查与自动更新（macOS）。
-// 发布形态：GitHub Release 携带 OpenCourt-<ver>-darwin-<arch>.dmg 与同名
-// .sha256 资产；客户端拉 releases/latest API 比较 semver，下载后先按
-// sha256 校验完整性，再由分离的外部脚本完成「等待退出 → 挂载 dmg →
+// 发布形态：GitHub Release 携带 OpenCourt-<ver>-macos-<arch>.app.zip 与聚合
+// SHA256SUMS 校验清单（v0.4.0 起的现行形态）；兼容历史 dmg 形态
+// OpenCourt-<ver>-darwin-<arch>.dmg / -darwin-universal.dmg + 同名 .sha256。
+// 客户端拉 releases/latest API 比较 semver，下载后先按
+// sha256 校验完整性，再由分离的外部脚本完成「等待退出 → 展开安装包 →
 // 替换 .app → 重启」（自更新不经浏览器下载，无 quarantine 属性，
 // 不受 Gatekeeper 弹窗干扰；正式分发仍建议 codesign+notarize）。
 package appupdate
@@ -71,9 +73,11 @@ func allowedOrDefault(allowed []string) []string {
 	return DefaultAllowedHosts
 }
 
-// assetNameMatches 资产名必须与 tag + 平台严格对应（OpenCourt-<tag>-<goos>-
-// <arch>.dmg / -universal.dmg）。只按「有同名 .sha256 兄弟」挑包是不够的：
-// 攻击者往 Release 里塞一个自带 sha256 的 dmg 即可被装上。
+// assetNameMatches 资产名必须与 tag + 平台严格对应。现行发布形态为
+// OpenCourt-<tag>-macos-<arch>.app.zip（release.yml 按真实架构重命名，
+// macOS 资产用 macos 而非 GOOS 的 darwin）；兼容历史 dmg 形态
+// OpenCourt-<tag>-<goos>-<arch>.dmg / -universal.dmg。只按「有校验兄弟」
+// 挑包是不够的：攻击者往 Release 里塞一个自带 sha256 的包即可被装上。
 func assetNameMatches(name, tag, goos, goarch string) bool {
 	if strings.TrimSpace(tag) == "" {
 		return false
@@ -82,6 +86,13 @@ func assetNameMatches(name, tag, goos, goarch string) bool {
 		for _, a := range []string{goarch, "universal"} {
 			if name == fmt.Sprintf("OpenCourt-%s-%s-%s.dmg", t, goos, a) {
 				return true
+			}
+		}
+		if goos == "darwin" {
+			for _, a := range []string{goarch, "universal"} {
+				if name == fmt.Sprintf("OpenCourt-%s-macos-%s.app.zip", t, a) {
+					return true
+				}
 			}
 		}
 	}
@@ -192,32 +203,66 @@ func parseVer(s string) ver {
 	return v
 }
 
-// PickAssets 挑选当前平台的 dmg 与其 .sha256 资产
-// （命名约定 OpenCourt-<ver>-<goos>-<goarch>.dmg；
-// 兼容旧发布形态 -<goos>-universal.dmg）。找不到返回 nil。
-func PickAssets(rel *Release, goos, goarch string) (dmg, sha *Asset) {
-	suffixes := []string{"-" + goos + "-" + goarch + ".dmg", "-" + goos + "-universal.dmg"}
+// PickAssets 挑选当前平台的安装包与其校验资产。现行发布形态：
+// OpenCourt-<ver>-macos-<arch>.app.zip + 聚合 SHA256SUMS；兼容历史 dmg
+// 形态 -<goos>-<goarch>.dmg / -<goos>-universal.dmg + 同名 .sha256。
+// 精确平台包优先于 universal。找不到包返回 nil；找不到任何校验资产
+// 也返回 nil 校验（调用方据此拒绝无校验安装）。
+func PickAssets(rel *Release, goos, goarch string) (pkg, sum *Asset) {
+	var suffixes []string
+	switch goos {
+	case "darwin":
+		// macOS 现行资产名用 macos（release.yml 按真实架构命名），darwin 为兼容保留
+		suffixes = []string{
+			"-macos-" + goarch + ".app.zip",
+			"-" + goos + "-" + goarch + ".dmg",
+			"-macos-universal.app.zip",
+			"-" + goos + "-universal.dmg",
+		}
+	default:
+		suffixes = []string{"-" + goos + "-" + goarch + ".dmg", "-" + goos + "-universal.dmg"}
+	}
 	for _, suffix := range suffixes {
 		for i, as := range rel.Assets {
 			if strings.HasSuffix(as.Name, suffix) {
-				dmg = &rel.Assets[i]
+				pkg = &rel.Assets[i]
 				break
 			}
 		}
-		if dmg != nil {
+		if pkg != nil {
 			break
 		}
 	}
-	if dmg == nil {
+	if pkg == nil {
 		return nil, nil
 	}
 	for i, as := range rel.Assets {
-		if as.Name == dmg.Name+".sha256" {
-			sha = &rel.Assets[i]
+		if as.Name == pkg.Name+".sha256" {
+			sum = &rel.Assets[i]
 			break
 		}
 	}
-	return dmg, sha
+	if sum == nil {
+		for i, as := range rel.Assets {
+			if as.Name == "SHA256SUMS" {
+				sum = &rel.Assets[i]
+				break
+			}
+		}
+	}
+	return pkg, sum
+}
+
+// sumLineFor 从聚合校验清单（sha256sum 输出："<hex>  <name>"）中取出指定
+// 文件的哈希行；文件名不匹配返回空（不得拿别的文件的哈希充数）。
+func sumLineFor(text, name string) string {
+	for _, line := range strings.Split(text, "\n") {
+		f := strings.Fields(line)
+		if len(f) >= 2 && f[len(f)-1] == name {
+			return line
+		}
+	}
+	return ""
 }
 
 // SHA256File 计算文件 sha256（hex）。
@@ -272,90 +317,111 @@ func firstHex64(s string) string {
 	return ""
 }
 
-// DownloadRelease 检查最新 Release 并把当前平台 dmg 下载到 cacheDir，
-// 完成 sha256 完整性校验（发布缺 .sha256 资产 → 拒绝，不做无校验安装）。
+// DownloadRelease 检查最新 Release 并把当前平台安装包下载到 cacheDir，
+// 完成 sha256 完整性校验（校验资产：同名 .sha256 或聚合 SHA256SUMS 的
+// 对应行；两者都缺 → 拒绝，不做无校验安装）。
 // 三重来源约束（缺一不可，任一不满足即拒绝）：
 //  1. API 与资产 URL 必须 https 且在可信主机白名单内（含每一跳跳转复检）；
-//  2. 资产名必须与 tag + 平台严格对应——不能只认「带 sha256 兄弟的任意 dmg」；
-//  3. sha256 必须与 .sha256 资产一致。
+//  2. 资产名必须与 tag + 平台严格对应——不能只认「带校验兄弟的任意包」；
+//  3. sha256 必须与校验资产一致。
 //
-// allowed 省略时使用 DefaultAllowedHosts。返回已校验的 dmg 路径。
+// allowed 省略时使用 DefaultAllowedHosts。返回已校验的安装包路径。
 func DownloadRelease(ctx context.Context, apiURL, cacheDir string, progress func(done, total int64), allowed ...string) (string, error) {
 	host := allowedOrDefault(allowed)
 	rel, err := CheckLatest(ctx, apiURL, host...)
 	if err != nil {
 		return "", err
 	}
-	dmg, sha := PickAssets(rel, runtime.GOOS, runtime.GOARCH)
-	if dmg == nil {
+	pkg, sum := PickAssets(rel, runtime.GOOS, runtime.GOARCH)
+	if pkg == nil {
 		return "", fmt.Errorf("最新 Release 没有当前平台（%s-%s）的安装包", runtime.GOOS, runtime.GOARCH)
 	}
-	if !assetNameMatches(dmg.Name, rel.TagName, runtime.GOOS, runtime.GOARCH) {
-		return "", fmt.Errorf("安装包名 %q 与版本 %s / 平台不匹配，拒绝安装（发布产物须命名 OpenCourt-<tag>-%s-<arch>.dmg）",
-			dmg.Name, rel.TagName, runtime.GOOS)
+	if !assetNameMatches(pkg.Name, rel.TagName, runtime.GOOS, runtime.GOARCH) {
+		return "", fmt.Errorf("安装包名 %q 与版本 %s / 平台（%s）不匹配，拒绝安装（发布产物须命名 OpenCourt-<tag>-macos-<arch>.app.zip 或 OpenCourt-<tag>-<goos>-<arch>.dmg）",
+			pkg.Name, rel.TagName, runtime.GOOS)
 	}
-	if sha == nil {
-		return "", fmt.Errorf("发布缺少 %s.sha256 校验资产，拒绝无完整性校验的安装", dmg.Name)
+	if sum == nil {
+		return "", fmt.Errorf("发布缺少 %s.sha256 或 SHA256SUMS 校验资产，拒绝无完整性校验的安装", pkg.Name)
 	}
-	if err := ValidateOrigin(dmg.BrowserDownloadURL, host); err != nil {
+	if err := ValidateOrigin(pkg.BrowserDownloadURL, host); err != nil {
 		return "", err
 	}
-	shaText, err := fetchText(ctx, sha.BrowserDownloadURL, host)
+	shaText, err := fetchText(ctx, sum.BrowserDownloadURL, host)
 	if err != nil {
 		return "", err
 	}
-	want := firstHex64(shaText)
+	var want string
+	if sum.Name == "SHA256SUMS" {
+		// 聚合清单：必须锁定本包对应行再取 hex（不得拿别的文件的哈希充数）
+		want = firstHex64(sumLineFor(shaText, pkg.Name))
+	} else {
+		want = firstHex64(shaText)
+	}
 	if want == "" {
-		return "", fmt.Errorf("校验文件格式无法解析 sha256: %s", sha.Name)
+		return "", fmt.Errorf("校验文件格式无法解析 sha256: %s（SHA256SUMS 缺 %s 行？）", sum.Name, pkg.Name)
 	}
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
 		return "", err
 	}
-	dest := filepath.Join(cacheDir, dmg.Name)
-	if err := lawinstall.DownloadFile(ctx, dmg.BrowserDownloadURL, dest, want, progress); err != nil {
+	dest := filepath.Join(cacheDir, pkg.Name)
+	if err := lawinstall.DownloadFile(ctx, pkg.BrowserDownloadURL, dest, want, progress); err != nil {
 		return "", err
 	}
 	return dest, nil
 }
 
 // UpdaterScript 生成分离执行的替换脚本（macOS）：等待主进程（pid）退出 →
-// 挂载 dmg → 来源校验 → 换 .app（失败回滚旧版）→ 卸载 → 清理 → 重启新版本。
+// 展开安装包（.app.zip 用 ditto 解包 / .dmg 挂载）→ 来源校验 → 换 .app
+// （失败回滚旧版）→ 清理 → 重启新版本。按包扩展名分支：现行发布形态
+// 为 .app.zip，历史 dmg 保留兼容。
 //
-// allowUnsigned=false（默认）：挂载后先跑 Gatekeeper 评估（spctl）再落盘——
+// allowUnsigned=false（默认）：落盘前跑 Gatekeeper 评估（spctl）——
 // 完整性校验只证明「和发布文件一致」，不证明「发布方是谁」；自构建想跳过
 // 评估必须显式传 true（并在审计里留痕）。
-func UpdaterScript(dmg, app string, pid int, allowUnsigned bool) string {
-	assess := `if command -v spctl >/dev/null 2>&1; then
-  if ! spctl --assess --type execute --verbose "$MNT/OpenCourt.app" 2>>"$LOG"; then
+func UpdaterScript(pkgPath, app string, pid int, allowUnsigned bool) string {
+	// 展开/挂载与清理：zip 解包到临时目录（SRC），dmg 挂载卷（MNT）
+	var stage, assess, cleanup string
+	if strings.HasSuffix(pkgPath, ".zip") {
+		stage = `if ! ditto -x -k "$PKG" "$MNT"; then exit 1; fi
+SRC="$MNT"
+`
+		cleanup = `rm -rf "$MNT"`
+	} else {
+		stage = `if ! hdiutil attach "$PKG" -nobrowse -mountpoint "$MNT" >/dev/null; then exit 1; fi
+SRC="$MNT"
+`
+		cleanup = `hdiutil detach "$MNT" >/dev/null`
+	}
+	assess = fmt.Sprintf(`if command -v spctl >/dev/null 2>&1; then
+  if ! spctl --assess --type execute --verbose "$SRC/OpenCourt.app" 2>>"$LOG"; then
     echo "spctl: Gatekeeper 评估未通过" >>"$LOG"
-    hdiutil detach "$MNT" >/dev/null
+    %s
     exit 3
   fi
 fi
-`
+`, cleanup)
 	if allowUnsigned {
-		assess = `# allow_unsigned=true：跳过 Gatekeeper 评估（仅限自构建/内部分发）
-`
+		assess = "# allow_unsigned=true：跳过 Gatekeeper 评估（仅限自构建/内部分发）\n"
 	}
 	return fmt.Sprintf(`#!/bin/sh
 # OpenCourt 自更新脚本（由应用生成，分离进程执行）
 set -u
-DMG=%[1]q
+PKG=%[1]q
 APP=%[2]q
 PID=%[3]d
 MNT="/tmp/opencourt-update-$$"
 LOG="/tmp/opencourt-update-$$.log"
 while kill -0 "$PID" 2>/dev/null; do sleep 0.3; done
-if ! hdiutil attach "$DMG" -nobrowse -mountpoint "$MNT" >/dev/null; then exit 1; fi
-%[4]sif [ -d "$APP" ]; then mv "$APP" "$APP.updating-old" || { hdiutil detach "$MNT" >/dev/null; exit 1; }; fi
-if ! cp -R "$MNT/OpenCourt.app" "$APP"; then
+mkdir -p "$MNT" || exit 1
+%[4]s%[5]sif [ -d "$APP" ]; then mv "$APP" "$APP.updating-old" || { %[7]s; exit 1; }; fi
+if ! cp -R "$SRC/OpenCourt.app" "$APP"; then
   mv "$APP.updating-old" "$APP"   # 回滚旧版
-  hdiutil detach "$MNT" >/dev/null
+  %[7]s
   exit 1
 fi
 rm -rf "$APP.updating-old"
-hdiutil detach "$MNT" >/dev/null
-rm -f "$DMG"
+%[7]s
+rm -f "$PKG"
 open "$APP"
-`, dmg, app, pid, assess)
+`, pkgPath, app, pid, stage, assess, cleanup, cleanup)
 }

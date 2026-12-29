@@ -2,6 +2,23 @@
 
 本项目遵循 Semantic Versioning，版本语义见开发文档 10.4。
 
+## Unreleased
+
+### 修复
+- **应用内更新在 v0.4.x/v0.5.0 上必败（「最新 Release 没有当前平台
+  （darwin-arm64）的安装包」）**：更新器仍按历史 dmg 约定挑包
+  （`OpenCourt-<ver>-darwin-<arch>.dmg` + 同名 `.sha256`），而 v0.4.0 起
+  release.yml 已改为 `OpenCourt-<ver>-macos-<arch>.app.zip` + 聚合
+  `SHA256SUMS`，两边命名/形态完全脱节（v0.1.0-preview 时代是 dmg，所以
+  旧客户端当年能对上）。`core/appupdate` 改为按现行形态挑包：
+  PickAssets 支持 `macos-<arch>.app.zip`（精确架构优先，兼容历史 dmg 与
+  universal 回退）；校验资产支持聚合 `SHA256SUMS`（`sumLineFor` 锁定本包
+  行再取哈希，不得拿别的文件充数）；assetNameMatches 同步认可 zip 命名；
+  UpdaterScript 按扩展名分支（.zip 用 ditto 解包，.dmg 仍 hdiutil 挂载），
+  Gatekeeper 评估/回滚/审计纪律不变。release.yml 不动（发布形态即
+  既定事实）；测试补 zip 挑选/聚合清单/两形态脚本用例，darwin-arm64 上
+  端到端下载用例覆盖 zip + SHA256SUMS 全链路。
+
 ## v0.5.0（2026-12-28）
 
 ### 变更
